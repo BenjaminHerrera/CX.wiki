@@ -1,0 +1,332 @@
+<!-- Generated from docs/ARCHITECTURE.md; edit the repository source. -->
+
+# System map and access model
+
+[Handbook home](https://github.com/BenjaminHerrera/CX/wiki/Home) · [Workspace walkthrough](https://github.com/BenjaminHerrera/CX/wiki/Workspaces-and-Environments) · [Session walkthrough](https://github.com/BenjaminHerrera/CX/wiki/Sessions)
+
+## Package layout
+
+```text
+cx package/
+├── cx                    Portable entry point; selects bundle-local data
+├── bin/
+│   ├── cx                Host launcher used by both editions
+│   ├── cx-ssh-bridge.py   Optional host SSH/terminal/filesystem supervisor
+│   ├── cx-slurm-setup.py  Per-alias shared-path and remote hook setup
+│   ├── cx_screen.py       Independent saved screens and reserved session bar
+│   └── vendor/            Pure Python renderer libraries and upstream licenses
+├── config/config.toml    Default Codex developer instructions
+├── container/
+│   ├── Dockerfile        Node/Codex/Micromamba image
+│   ├── cx-entrypoint     Select environment and start the requested process
+│   ├── cx-env            Inspect and select persistent environments
+│   ├── cx-remote         Container client for the host SSH bridge
+│   ├── mcp/              Stdio SSH adapter and locked SDK dependencies
+│   └── .dockerignore     Restrict image build inputs
+├── install.sh            Install or upgrade managed program files
+├── uninstall.sh          Remove managed code; preserve configuration/data
+├── VERSION               Package release version
+├── docs/                 User and maintainer guides
+├── scripts/              Release packaging and live Docker checks
+└── tests/                Offline regression suites
+```
+
+Installed `PREFIX/bin/cx` is a symlink to `PREFIX/share/cx/program/bin/cx`.
+That launcher resolves its real path. `program/config` links to the preserved
+`PREFIX/share/cx/config`, so upgrades replace code independently of settings.
+Portable mode reaches the same launcher through the top-level `cx` wrapper.
+
+## Account Adapters and Shared History
+
+`bin/cx-accounts.sh` owns host metadata, combined CLI/account selection, and
+selected-profile/history mounts. `container/cx-agent` contains the two built-in
+adapters for authentication, task flags and native launches; it has no plugin
+loader. Common Docker, workspace, limits and environment policy remain in the
+launcher/entrypoint. Claude project settings are read through ephemeral native
+project-source links; common guidance appends to the default prompt and native
+prompt snapshots are disabled so resume receives current context.
+An ephemeral native memory file imports the project's `AGENTS.md` files because
+additional-directory discovery loads only Claude memory files. Native import
+deduplication, relative resolution, exclusions and managed restrictions remain in
+effect. The wrapper's first `--` is consumed at the final CLI adapter boundary;
+subsequent arguments become native options, and a second `--` remains native.
+
+Managed homes default to `CX_DATA_HOME` (`~/.local/share/cx/data`, or portable
+`bundle/data`). Only one profile home plus one CLI history tree is mounted.
+Codex sessions/archives/index/history/locks are linked into shared storage and
+`CODEX_SQLITE_HOME` selects shared native SQLite metadata. Claude shares native
+`projects/` with configuration private in `CLAUDE_CONFIG_DIR`. No credentials or
+settings are copied between accounts, and no databases or historical attribution
+are rewritten. Directory mounts support atomic credential refresh/logout.
+Explicit `CX_CODEX_HOME` retains legacy behavior outside history sharing.
+The optional host `scripts/import-sessions.mjs` copies native file-backed
+histories into this managed layout. It preserves originals and attribution,
+merges only history/index records, and never imports credentials or databases.
+SQLite-projected native conversations import from validated durable rollouts;
+native resume reconstructs their projections. Missing or truncated backing
+history is refused unless explicitly skipped. See
+[import behavior](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#import-existing-native-sessions).
+Shared storage does not override native account restrictions: Codex 0.169.0
+filters account-scoped ChatGPT conversations by identity in its resume picker and
+can reject cross-account resume when its ownership check is enabled. Managed
+interactive `resume` uses `container/cx-codex-resume.mjs` to list shared history
+through native `thread/list`, then hands the chosen ID to the real Codex CLI.
+The helper never performs the resume or changes native checks. See the
+[shared picker](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#shared-codex-resume-picker).
+
+See [accounts](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History) for the storage tree, native compatibility checks,
+concurrency contract and live-check limitations. Both adapters share SSH/MCP;
+the [CX-2 record](https://github.com/BenjaminHerrera/CX/wiki/CX2-Validation) retains its implementation-time validation.
+Native configuration and ownership checks remain in force.
+
+## Agent-Neutral SSH Launch
+
+The host adapter module `bin/cx_agent.py` builds CLI-specific session overrides;
+the supervisor retains PTYs, filesystem lifecycle and command ownership only.
+Codex receives its existing configuration overrides. Claude receives current
+session instructions in the container environment and registers the same stdio
+MCP adapter with session-only `--mcp-config`. Existing user/project servers remain
+configured; `cx_ssh` is reserved and conflicts fail before assistant startup.
+`container/cx-claude-config.mjs` validates Claude configs inside the container so
+absolute paths, bind mounts and ignore masks match the CLI view. It scans the
+active user/project sources and explicit config arguments, excluding unrelated
+project entries saved in the account config. Native option arity comes from
+the installed CLI's help, including aliases, optional and variadic values;
+unknown arity fails explicitly rather than silently skipping later configs.
+`--no-ssh-mcp` retains the command-line bridge and manual authentication guidance.
+Both assistants reuse command tracking, cancellation and Slurm readiness matching.
+The assistant bar shows the selected CLI/account. See [validation](https://github.com/BenjaminHerrera/CX/wiki/CX2-Validation)
+for open live integration gates; fixtures do not prove live terminal or site parity.
+
+## Session data flow
+
+`cx sessions remove ID` starts a separate, network-disabled Node utility in the
+existing image. The host mounts `cx-sessions.mjs` and its app-server client
+read-only, alongside only the requested CLI histories; no profiles or project
+directories are exposed. Codex uses a temporary empty home linked to shared
+history and native deletion with exact-lookup guards. Claude deletes exact-ID
+transcripts/session folders and filters project indexes. Both affect shared
+history across accounts. See [session removal](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#remove-a-session).
+
+```mermaid
+flowchart TD
+    User[User starts cx] --> Launcher[Host Bash launcher]
+    Launcher --> Docker[Disposable Docker container]
+    Main[Selected local project] <-->|/workspace/main| Docker
+    Extra[Extra local files and directories] <-->|/workspace/cx-external| Docker
+    Auth[Codex credentials and settings] <-->|/codex-home| Docker
+    Envs[Local workspace environment store] <-->|/cx-env| Docker
+    Config[Package configuration] -->|read only at /etc/codex| Docker
+    Docker --> Codex[Codex CLI or Bash shell]
+    Launcher -. optional SSH .-> Bridge[Host Python supervisor]
+    Docker <-->|private command socket| Bridge
+    Bridge <-->|persistent SSH shell| Remote[Remote machine]
+    Remote <-->|optional SSHFS view| Files[Host FUSE mount]
+    Files <-->|/workspace/remote| Docker
+```
+
+Sessions start at `/workspace`, a container directory containing `main/`,
+`cx-external/`, and `remote/`. The selected project mounts at `main/`; the
+other folders are empty until used. The parent and unused placeholders are
+read-only. No corresponding folders are created in the host project.
+
+The image contains Node 24 on Debian Bookworm, Codex CLI, Micromamba, Git,
+ripgrep, jq, curl, SSH client tools, bubblewrap, Bash, and tini. It does not
+include a complete Python or application development environment. Optional
+SSH supervision runs on the host; development environments live in `/cx-env`.
+
+## Mounts and persistence
+
+| Container path | Source | Behavior |
+|---|---|---|
+| `/workspace/main` | Selected local project | Read/write; host changes persist |
+| `/workspace/cx-external/...` | `--add-dir` and `--add-file` sources | Read/write; host changes persist |
+| `/workspace/remote` | Optional host SSHFS mount | Read-only by default; rw edits affect the server |
+| `/codex-home` or `/claude-home` | Selected private profile | Persistent selected-account credentials, settings and caches |
+| `/cx-history` | Selected CLI history | Shared native history and resume metadata |
+| `/cx-env` | Workspace subfolder of `CX_ENV_HOME` | Persistent environments and selection |
+| `/etc/codex` | Package configuration directory | Read-only system configuration |
+| `/cx-ssh/bridge.sock` | Private host socket, SSH mode only | Serialized command requests and output |
+| `/home/codex`, `/tmp` | Container tmpfs | Discarded when the container exits |
+
+Local environment stores are keyed by a sanitized project basename and the
+first 16 hexadecimal digits of SHA-256 of its canonical absolute path.
+`workspace-path` records the source path, `active` stores the selected name,
+and `envs/` holds Micromamba environments. A new environment is never created
+automatically. SSH host selection does not create a separate remote
+Micromamba store or install packages on the server.
+
+Extra directories and files share a sanitized naming space with numeric
+suffixes for collisions. Files already inside the primary project reuse
+that location and its masks. A standalone file bind mount exposes only that
+file, supports in-place writes, and cannot be removed or replaced by rename
+at its container mountpoint. Canonical credential paths are rejected.
+
+## SSH supervision and remote mounts
+
+The Python 3.11+ supervisor owns separate PTYs for host OpenSSH and the
+Docker/Codex launcher. Keyboard input reaches only the selected terminal.
+Users complete authentication directly; terminal handoff uses Ctrl-] r and
+Ctrl-] c. Remote commands run serially in one Bash shell and return combined
+terminal output and status using randomized start/completion markers. Echoed
+internal command text is excluded from results, and each command restores
+its starting remote TTY settings on normal completion.
+
+The terminal router buffers split escape sequences. Display queries are
+answered from the requesting PTY's saved virtual terminal, so physical
+terminal replies cannot enter another application's password or prompt.
+Common input modes are tracked per PTY and restored on handoff. The bridge
+owns physical SGR mouse tracking and forwards only wheel events to children
+which request mouse input, encoding their requested protocol and excluding
+the bar row. Other wheel events navigate that screen's saved history.
+Clicks, drags, out-of-bounds events, and reports received with wheel capture
+disabled are discarded. Shift-drag preserves native terminal selection;
+Ctrl-] m disables capture for plain dragging. Bracketed paste bypasses shortcut
+interpretation; enhanced keyboard releases are not treated as new keypresses.
+Switching to an existing terminal does not inject shell text during password
+or MFA entry. The initial Ctrl-] c still performs shell setup and must be used
+only after reaching a Bash prompt. The display layer keeps an independent normal and alternate terminal screen
+for each PTY. It draws only the active screen, never replays raw background
+output, and reserves a full-width top row: green for SSH, blue for CODEX.
+Notices stay in this row. Child PTY dimensions exclude it. The enclosing
+terminal screen is restored on exit.
+
+Both normal and alternate screens retain up to 2,000 lines of styled
+scrollback, including lines moved by CSI S/T scroll commands. A separate
+viewport offset leaves application buffers, cursor
+coordinates, and query replies live while history is displayed. New scrolled
+lines advance the offset to keep the viewed content in place until it ages
+out; typing or Ctrl-] b returns to the live screen. Switching preserves offsets.
+Local subclasses extend pyte's cells with dim/hidden/overline and underline
+attributes; indexed colors stay palette references rather than fixed RGB
+approximations. Vendor sources remain unchanged. Default color probes run
+once at startup; validated replies populate a local cache for theme queries
+and are never forwarded as input. COLORTERM is passed to Docker from the host.
+The pyte/wcwidth sources are bundled with upstream notices; no runtime tmux
+or host package installation is required. Rendering covers VT text rather
+than arbitrary terminal graphics extensions.
+
+A private per-session bridge directory and socket are accessible only to the
+invoking UID. The directory is mounted read-only into Docker, but connecting
+to its socket permits commands as the authenticated remote account. SSH
+control sockets remain in a separate host-only directory. The bridge opens
+no TCP listener and does not copy host SSH credentials into the container.
+Normal host SSH configuration controls keys, jump hosts, and agent forwarding.
+
+With `--ssh-mount[=ro|rw]`, host SSHFS reuses the authenticated SSH control
+connection and mounts the selected absolute remote directory before Docker
+starts. Docker binds that view at `/workspace/remote`. Read-only mode is
+applied at both SSHFS and Docker layers. FUSE and its permissions belong to
+the host; the container gets neither `/dev/fuse` nor extra capabilities.
+
+The view remains on the initial host/path even when the command shell changes
+directory or enters a compute allocation. Shell reconnection does not repair
+a disconnected filesystem view; restart cx to recreate it. On exit, the
+supervisor attempts unmounting after the local session stops. Failed unmounts
+retain the temporary directory rather than recursively traversing a live
+remote filesystem. See [SSH usage](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#work-through-ssh) for recovery.
+
+## Instructions and configuration
+
+Normal launches mount the package's `config.toml` as system configuration.
+SSH launches read its `developer_instructions` and append session details
+through a CLI override: SSH host, initial directory, layout, authentication
+handoff, file mount limitations, and optional SSHFS path/access mode. This
+also adds current SSH guidance when an installed base configuration was
+preserved from an older release. Codex user/task/project configuration can
+also affect behavior; wrapper instructions are not the entire Codex prompt.
+
+The container entrypoint selects the persistent environment before starting
+Codex or a shell. `cx --shell` performs environment setup but does not start
+Codex or inject developer instructions.
+
+## Access boundaries
+
+Docker is the local outer boundary. Codex runs with `--sandbox danger-full-access`
+inside it and can modify the shared writable files, credentials, and local
+environments. Containers use the invoking UID/GID, a read-only root
+filesystem, dropped Linux capabilities, and `no-new-privileges`. The main
+Codex container also has configurable memory/CPU/process limits and a
+file-descriptor limit. Shell/authentication helpers retain lighter limits.
+Networking is enabled. No Docker socket, host root, arbitrary host home, or
+SSH agent is automatically mounted.
+
+Remote execution uses the remote account's permissions and is not constrained
+by Docker's local filesystem boundary or resource limits. A read-only remote
+mount does not revoke write permissions available through remote commands.
+The terminal framing protocol is cooperative, not an isolation boundary
+against the remote shell.
+
+`.codexignore` adds empty read-only overlays at literal local paths. It does
+not hide names or prevent access through hard links, separate mounts, or
+explicit file aliases. SSHFS views do not inherit these masks. A mount error
+fails the Docker launch instead of silently dropping the requested masks.
+
+Docker and the host administrator remain trusted. Credential storage is
+writable because login refreshes must persist. Package-approval wording is
+an agent instruction, not a kernel-enforced package-manager policy.
+
+Release packaging uses an explicit source list. It excludes credentials,
+runtime data, environments, and caches. Never distribute a used portable
+bundle wholesale; its private `data/` can contain tokens and project data.
+
+## SSH MCP adapter (1.2.0)
+
+Codex starts a container-local Node stdio MCP adapter, which forwards requests
+to the same private Unix socket as cx-remote. Dependencies are pinned and
+locked, installed only into the Docker image at build time. No host/remote
+server or HTTP listener is added. Session overrides register cx_ssh without
+writing user configuration; --no-ssh-mcp retains CLI-only operation.
+
+The bridge owns session UUID, command records and duplicate-ID tombstones.
+submit starts one command in the existing shell; poll reads a bounded output
+ring by absolute byte cursor; cancel sends Ctrl-C once. Legacy streaming exec
+continues to work and shares the same busy/manual-focus exclusion. Finished
+records are capped at 32, output at 1 MiB per command, chunks at 64 KiB.
+Disconnect reports unknown outcome without inventing an exit code or retrying.
+MCP disconnect does not terminate work. Manual SSH output is excluded from
+recorded results. Records disappear when the bridge exits.
+
+## Interactive compute sessions (1.2.1)
+
+An explicitly requested cpu/gpu invocation creates a random rendezvous file in
+the SSH alias's configured shared directory (`interactive/`) before starting
+the existing shell function. An unconfigured alias fails before sending a
+command. The host-side setup helper
+uses OpenSSH to install the managed Bash hook, append an idempotent startup
+source line, and register remote roots under `~/.config/cx/slurm-roots`.
+Its host-side JSON registry maps exact SSH aliases to roots using an atomic,
+locked update. The compute hook reads all registered roots because accounts
+may share a home directory across multiple clusters. No credentials are copied.
+A per-alias optional regular expression with one numeric capture group augments
+the built-in Slurm job-ID patterns; a captured ID still must match the random
+token emitted by the compute-shell hook. Once confirmed, the job ID is locked
+for that interactive session so later command output cannot change its target.
+A compute-shell Bash startup hook emits the token and SLURM_JOB_ID.
+The bridge requires both that token and the job ID observed in the allocator
+output before enabling command input. A printable nonce-framed protocol is used
+inside the nested shell because GNU screen consumes C0 control characters.
+Nested command IDs retain bounded output and exit status independently of the
+parent allocation; only one nested command runs at a time. Manual focus gates
+input, and shell disappearance or disconnect yields unknown outcomes. The
+outer function removes its rendezvous file on normal return; interrupted or
+disconnected sessions can leave stale files requiring manual cleanup.
+
+
+## Named Session Menu
+
+Managed interactive local sessions run under a host PTY supervisor; local mode
+reuses the saved-screen/input classes but never starts SSH. SSH mode keeps the
+existing bridge, remote shell and command records. `SessionMenu` adds a third
+isolated pane and asynchronously invokes a history-only Docker helper, so remote
+framing and MCP polling continue while lists/actions load. The menu consumes its
+own keys, replies and paste and restores the prior pane without submitting input.
+
+Names are native explicit titles plus per-CLI/UUID CX sidecars with explicit-name
+precedence. Backend operations require exact CLI/UUID pairs. Deletion reuses the
+native Codex/reference checks and Claude deletion implementation, with conservative
+managed Claude writer leases and a deletion gate. No global active-selection file
+exists. Enter stages a native resume; a clean assistant exit and a fresh remote
+ownership check complete it. The original task is discarded on that handoff,
+while project/additional mounts and freshly generated SSH instructions are kept.
+Failed native exits or newly busy bridge state cancel switching without replay.
