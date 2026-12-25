@@ -18,6 +18,7 @@ cx package/
 │   ├── cx-ssh-bridge.py   Optional host SSH/terminal/filesystem supervisor
 │   ├── cx-slurm-setup.py  Per-alias shared-path and remote hook setup
 │   ├── cx_screen.py       Independent saved screens and reserved session bar
+│   ├── cx-discord.py      Optional Discord bot; see Discord Bot below
 │   └── vendor/            Pure Python renderer libraries and upstream licenses
 ├── config/config.toml    Default Codex developer instructions
 ├── container/
@@ -298,6 +299,13 @@ file-descriptor limit. Shell/authentication helpers retain lighter limits.
 Networking is enabled. No Docker socket, host root, arbitrary host home, or
 SSH agent is automatically mounted.
 
+Claude asks about an added folder in every session, because CX starts it in
+`/workspace`. The launcher asks instead, once per folder, and keeps the answers in
+`data/trusted-projects`. This file is not mounted into containers. After a yes,
+`container/cx-claude-trust.mjs` marks `/workspace/main` as trusted in the settings of
+the account. That entry is shared by all projects of the account, so the question of
+the launcher is the one that protects you.
+
 Remote execution uses the remote account's permissions and is not constrained
 by Docker's local filesystem boundary or resource limits. A read-only remote
 mount does not revoke write permissions available through remote commands.
@@ -316,6 +324,52 @@ an agent instruction, not a kernel-enforced package-manager policy.
 Release packaging uses an explicit source list. It excludes credentials,
 runtime data, environments, and caches. Never distribute a used portable
 bundle wholesale; its private `data/` can contain tokens and project data.
+
+<a id="discord-bot"></a>
+
+## 📱 Discord Bot
+
+The optional bot is a host service written with the Python standard library.
+`bin/cx-discord.py` holds the commands and the service, `cx_discord_net.py` the
+gateway and REST client, `cx_discord_bot.py` the channels and cards,
+`cx_discord_text.py` the formatting and `cx_conversation.py` the assistants. The
+service makes outgoing connections only. A private Unix socket in
+`data/discord/` accepts `status`, `stop`, `reload` and `release` from the same
+user. The token stays in the memory of the service and is never passed on.
+
+**Input.** The bot drops every event that does not come from the configured user in
+the configured server. It saves each message with its ID in `state.json` before it
+handles it. A message is `queued`, `held` until the owner confirms it, or `sent`.
+It becomes `sent` before the assistant gets it. After a restart, queued messages
+run in order, and sent ones are reported as unknown and never repeated. Input waits
+until the recovery of a previous run is done. Messages that are older than 15
+minutes need a confirmation. A replayed event has no effect.
+
+**Output.** Replies and questions are retried in order until Discord has them. Posts
+carry a nonce that Discord enforces for a few minutes. After a longer outage the bot
+looks into the channel before it posts again. Creating a channel or a thread has no
+nonce, so the bot looks for the result after a lost reply. Known secret values and
+token-shaped text are replaced before each post.
+
+**Conversations.** An open conversation runs in one container that the normal
+launcher starts, with the same mounts, account, limits and permissions as in a
+terminal. Claude runs with stream-json, Codex with its app server. The container
+stays for 10 minutes after the last use. Background work and open questions keep
+it longer.
+
+**Ownership.** `data/conversations/AGENT-ID.json` holds a kernel lock and records
+project and account. Terminals share the lock, and the bot needs it alone. The
+launcher of the bot's container holds it too, so it outlives a killed bot. A
+terminal asks the bot to release an idle conversation.
+
+The launcher also notes each terminal session with its time, project and
+conversation ID in `launch-PID-TIME.json`. A new conversation has no ID yet when
+its terminal starts. The bot assigns it to a project if all sessions that ran then
+agree. A terminal without an ID may have any conversation of its project open. The
+bot treats a conversation as possibly open if it changed while that terminal ran
+and the last change did not come from Discord. `Take over` ends only terminals that
+surely have the conversation, or the only possible one. These notes are optional: if
+CX cannot write them, sessions work as before.
 
 <a id="background-watch-transport"></a>
 
@@ -472,7 +526,7 @@ child transcripts are not used. Checks and separate review remain in the origina
 runtime. Unknown consumed spawns keep ownership and block automatic recovery.
 See [the preview contract](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#codex-native-worker-preview).
 
-The Claude 2.1.323 backend uses the same coordinator and finite native CLI action.
+The Claude 2.1.358 backend uses the same coordinator and finite native CLI action.
 Its native JSON control protocol supplies effective settings and the live hook
 listing, including policy and failure-blocking support, before the program sends
 its prompt. Each exact root Agent tool use triggers another audit; the native

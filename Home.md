@@ -18,6 +18,7 @@ release.
 | [Installation](https://github.com/BenjaminHerrera/CX/wiki/Installation) | Releases, portable bundles, other drives, build options and removal |
 | [Upgrade and Back Up](https://github.com/BenjaminHerrera/CX/wiki/Upgrade-and-Back-Up) | Upgrade, back up your data and roll back |
 | [Sessions](https://github.com/BenjaminHerrera/CX/wiki/Sessions) | Find, resume, rename, archive and switch between conversations |
+| [CX on Your Phone](https://github.com/BenjaminHerrera/CX/wiki/CX-on-Your-Phone) | Use your conversations from Discord with your own bot |
 | [Accounts and History](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History) | Logins, API keys, shared conversations and GitHub access |
 | [Workspaces and Environments](https://github.com/BenjaminHerrera/CX/wiki/Workspaces-and-Environments) | Share files, hide paths and keep development tools |
 | [Import Native Sessions](https://github.com/BenjaminHerrera/CX/wiki/Import-Native-Sessions) | Copy conversations from your normal Codex or Claude installation |

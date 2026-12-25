@@ -11,6 +11,7 @@
 - [Sessions](https://github.com/BenjaminHerrera/CX/wiki/Sessions)
 - [Workspaces and Environments](https://github.com/BenjaminHerrera/CX/wiki/Workspaces-and-Environments)
 - [SSH and Remote Files](https://github.com/BenjaminHerrera/CX/wiki/SSH-and-Remote-Files)
+- [CX on Your Phone](https://github.com/BenjaminHerrera/CX/wiki/CX-on-Your-Phone)
 - [Watch for Changes](https://github.com/BenjaminHerrera/CX/wiki/Watch-for-Changes)
 - [Issue Workflows](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows)
 - [Slurm Setup](https://github.com/BenjaminHerrera/CX/wiki/Slurm-Setup)

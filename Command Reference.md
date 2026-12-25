@@ -42,6 +42,7 @@ Run these on your computer, outside CX.
 | `cx sessions select [DIR]` | [Open Sessions](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#named-session-menu) |
 | `cx sessions remove ID [--agent CLI]` | [Delete a conversation](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#remove-a-session) |
 | `cx workflows ...` | [Run and control issue workflows](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#issue-workflows) |
+| `cx discord ...` | [Use CX from your phone](https://github.com/BenjaminHerrera/CX/wiki/CX-on-Your-Phone) |
 | `cx env which`, `adopt` | [Show or change a project's environment store](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#environment-stores) |
 | `cx cache path`, `clear` | [Show or empty the package cache](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#share-package-downloads) |
 | `cx test_connection` | [Test both providers](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#test-both-provider-connections) |
@@ -604,6 +605,22 @@ the compute nodes load the same `~/.bashrc`.
 The assistant requests an allocation only if you ask for one.
 [Slurm Setup](https://github.com/BenjaminHerrera/CX/wiki/Slurm-Setup) shows a complete example.
 
+<a id="discord-bot"></a>
+
+## 📱 Discord Bot
+
+[CX on Your Phone](https://github.com/BenjaminHerrera/CX/wiki/CX-on-Your-Phone) explains the setup and daily use.
+
+| Command | Effect |
+|---|---|
+| `cx discord setup` | Connect your bot. Asks for its token and checks the settings |
+| `cx discord start`, `stop`, `status` | Control the bot on this computer |
+| `cx discord enable`, `disable` | Start the bot with your user session through systemd |
+| `cx discord add PROJECT [--name NAME] [--agent CLI] [--account NAME]` | Allow a project in Discord |
+| `cx discord remove PROJECT\|NAME` | Take a project and its channels out of Discord |
+| `cx discord projects`, `logs` | List the projects or show the last service messages |
+| `cx discord appearance [--name NAME] [--picture FILE] [--banner FILE] [--about TEXT]` | [Change how the bot looks](https://github.com/BenjaminHerrera/CX/wiki/CX-on-Your-Phone#change-how-the-bot-looks) |
+
 <a id="issue-workflows"></a>
 <a id="issue-workflow-preview"></a>
 
@@ -742,6 +759,7 @@ and `config/` inside the bundle.
 | `CX_ENV_NAME` | Saved selection, else `default` | Environment for this launch: `NAME` or `@shared/NAME` |
 | `CX_ENV_STORE` | Unset | Named [environment store](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#environment-stores) |
 | `CX_ENV_SHARED_WRITE` | Unset | `1` allows changes to shared environments |
+| `CX_DISCORD_TOKEN_FILE` | `~/.config/cx/discord-token` | File with the token of your [Discord bot](https://github.com/BenjaminHerrera/CX/wiki/CX-on-Your-Phone#set-up-the-bot) |
 | `CX_GH_TOKEN_FILE` | Unset | File with a [GitHub token](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#github-cli-access) |
 | `CX_CODEX_HOME` | Unset | Use [your own Codex directory](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#use-your-own-codex-directory) without accounts and Sessions |
 | `CX_WORKFLOW_DEFAULTS` | Unset | TOML file with [defaults](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#issue-overrides) for `cx workflows issue` and `issues`. At most 32 KiB, not a symlink |
@@ -763,8 +781,8 @@ has 1 GB in `/tmp`, 512 MB in its home directory and 4,096 open files.
 | Variable | Default | Meaning |
 |---|---|---|
 | `CX_IMAGE` | `local/codex-isolated:latest` | Image to build and run |
-| `CX_CODEX_VERSION` | `0.178.0` | Codex version. Used only by `--build` and `--rebuild` |
-| `CX_CLAUDE_VERSION` | `2.1.323` | Claude Code version. Used only by `--build` and `--rebuild` |
+| `CX_CODEX_VERSION` | `0.180.0` | Codex version. Used only by `--build` and `--rebuild` |
+| `CX_CLAUDE_VERSION` | `2.1.358` | Claude Code version. Used only by `--build` and `--rebuild` |
 
 ```bash
 CX_MEMORY=4g CX_CPUS=2 cx /path/to/project
@@ -791,6 +809,7 @@ container. Provider keys, proxy settings and your SSH agent are examples.
 |---|---|
 | `CX_DATA_HOME/profiles/codex/NAME/home/config.toml` | Codex settings of one account, such as `model = "YOUR_MODEL"` |
 | `CX_DATA_HOME/profiles/claude/NAME/home/settings.json` | Claude settings of one account |
+| `CX_DATA_HOME/trusted-projects` | [Folders that you trust](https://github.com/BenjaminHerrera/CX/wiki/Workspaces-and-Environments#trust-a-project) for Claude, one per line |
 | `PREFIX/share/cx/config/config.toml` | Defaults for every Codex session, with the instructions about the container. Upgrades keep your version |
 | `PROJECT/.codexignore` | [Hidden paths](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#hide-specific-project-paths) |
 | `PROJECT/.cx/env` | [Environment store](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#environment-stores) of the project |
