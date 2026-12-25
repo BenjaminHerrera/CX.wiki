@@ -1,6 +1,8 @@
 <!-- Generated from SUPPORT.md; edit the repository source. -->
 
-# Getting help
+<a id="getting-help"></a>
+
+# 🆘 Getting Help
 
 Start with the [handbook](https://github.com/BenjaminHerrera/CX/wiki/Home), [GitHub Wiki](https://github.com/BenjaminHerrera/CX/wiki), and
 [troubleshooting](https://github.com/BenjaminHerrera/CX/wiki/Troubleshooting). `cx --help`, `cx --version`,

@@ -1,94 +1,175 @@
 <!-- Generated from docs/SSH.md; edit the repository source. -->
 
-# SSH and Remote Files
+<a id="ssh-and-remote-files"></a>
 
-[Handbook home](https://github.com/BenjaminHerrera/CX/wiki/Home) · [Slurm setup](https://github.com/BenjaminHerrera/CX/wiki/Slurm-Setup) · [SSH reference](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#work-through-ssh)
+# 🌐 SSH and Remote Files
 
-CX's assistant runs locally in Docker. Optional SSH mode connects its commands
-to a Bash shell on your server. It uses host OpenSSH configuration and keeps
-the remote shell state between commands.
+[Handbook home](https://github.com/BenjaminHerrera/CX/wiki/Home) · [Slurm Setup](https://github.com/BenjaminHerrera/CX/wiki/Slurm-Setup) · [SSH Reference](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#work-through-ssh)
 
-## Connect with an Existing Alias
+In SSH mode, the assistant still runs on your computer. CX connects it to a Bash
+shell on your server, so that it can run commands there. You log in yourself,
+and your SSH keys never enter the container.
 
-First verify that ordinary `ssh my-server` works from your host. SSH mode needs
-OpenSSH and Python 3.11+ on that host, an interactive terminal, and remote Bash.
-Then run from the host:
+<a id="connect-with-an-existing-alias"></a>
+
+<a id="connect-to-a-server"></a>
+
+## 🔑 Connect to a Server
+
+You need OpenSSH and Python 3.11+ on your computer, a terminal, and Bash on the
+server. Check first that `ssh my-server` works in your terminal. Then start CX:
 
 ```bash
 cx /path/to/local/project --ssh my-server --remote-dir /remote/projects/app
 ```
 
-`my-server` is your existing SSH alias. Keys, jump hosts, agents and known-host
-checks stay with host OpenSSH. CX does not copy SSH credentials into Docker.
-`--remote-dir` is optional; use an absolute remote path instead of `~`.
-The project argument still selects a **local** directory.
+- `my-server` is an alias from your SSH configuration. CX uses its keys, jump
+  hosts, agent and known hosts as they are.
+- `/path/to/local/project` is a directory on **your computer**.
+- `--remote-dir` is the directory on the server where the shell starts. It is
+  optional. Use an absolute path, because `~` does not work here.
 
-1. Complete SSH password, key passphrase, host-key confirmation and MFA directly.
-2. Wait for the remote Bash prompt.
-3. Press **Ctrl-]**, release it, then **c** to initialize the bridge and start
-   the selected assistant.
+Then:
 
-Do the first handoff only at a Bash prompt. Afterwards, switching saved screens
-does not type setup text into a password prompt or shell.
+1. Log in on the SSH screen. Enter passwords, MFA codes and host key
+   confirmations only there, never in the chat.
+2. When the server shows its prompt, CX opens [Sessions](https://github.com/BenjaminHerrera/CX/wiki/Sessions). Select a
+   conversation, or press **n** for a new one. If you have no conversations, CX
+   starts one.
+3. If the SSH screen stays at the prompt, press **Ctrl-] c** to start the
+   assistant.
 
-## Navigate the Screens
+Step 3 is needed when you start CX with a prompt or a session ID, when you use
+`CX_CODEX_HOME`, after a reconnect, and when your SSH alias sets its own
+`RemoteCommand`. A server startup file that replaces `PROMPT_COMMAND` has the
+same effect.
+
+<a id="navigate-the-screens"></a>
+<a id="shortcut-help"></a>
+
+<a id="move-between-the-screens"></a>
+
+## 💻 Move Between the Screens
+
+The SSH terminal and the assistant have separate screens. The bar at the top is
+green for SSH and blue for the assistant and Sessions. Press **Ctrl-]**, let go,
+then press the second key:
 
 | Shortcut | Action |
 |---|---|
-| Ctrl-] r | Show the SSH terminal |
-| Ctrl-] c | Show the assistant; initialize it on the first handoff |
-| Ctrl-] s | Open Sessions |
-| Ctrl-] b | Return from saved terminal history to live output |
-| Ctrl-] m | Toggle wheel capture versus plain drag selection |
-| Ctrl-] q | Exit CX |
-| Ctrl-] Ctrl-] | Send a literal Ctrl-] to the selected terminal |
+| **Ctrl-] r** | Show the SSH terminal. Reconnect if the connection is closed |
+| **Ctrl-] c** | Show the assistant |
+| **Ctrl-] s** | Open Sessions |
+| **Ctrl-] b** | Go back to the live output after scrolling up |
+| **Ctrl-] m** | Turn wheel scrolling on or off |
+| **Ctrl-] q** | Exit CX |
+| **Ctrl-] Ctrl-]** | Send a real Ctrl-] to the program on the screen |
+| **Ctrl-] ?** | Show the help. Esc closes it |
 
-The SSH bar is green. Assistant and Sessions screens are blue. Output stays
-on its own saved screen; switching does not paste SSH output over the chat.
-Wheel scrolling follows the active application or its saved terminal history.
-Hold Shift while dragging to select text, then use your terminal's copy shortcut
-(usually Ctrl+Shift+C in Windows Terminal). Ctrl-] m allows plain dragging when
-wheel capture is off. Managed interactive local sessions use the same renderer.
+To select text, hold **Shift** while you drag, then use the copy shortcut of
+your terminal, such as Ctrl+Shift+C in Windows Terminal. After **Ctrl-] m**, you
+can drag without Shift.
 
-## Let the Assistant Use the Remote Shell
+The help is safe to open at any time, also during the login or while a command
+runs. It sends nothing to the server.
 
-MCP registers `cx_ssh` for the selected CLI automatically. For example, ask:
+<a id="let-the-assistant-use-the-remote-shell"></a>
 
-> Check the remote working directory and Git status. Report what you find.
+<a id="let-the-assistant-use-the-server"></a>
 
-The assistant can use tracked remote tools or the container's `cx-remote`
-client. For manual use **inside the container**, examples include:
+## 🤖 Let the Assistant Use the Server
+
+Ask in the conversation, for example:
+
+> Check the working directory and the Git status on the server.
+
+The assistant uses CX's SSH tools, which are registered under the name `cx_ssh`.
+Directory changes, loaded modules and variables stay in the server shell between
+commands.
+
+The shell runs **one command at a time**. While a command runs, or while you use
+the SSH terminal, other commands get a `busy` answer. They are not queued.
+
+You can also run commands yourself, from a shell **inside the CX container**:
 
 ```bash
 cx-remote status
-cx-remote exec 'pwd'
 cx-remote exec 'git status --short'
 ```
 
-Only one command owns remote input at a time. Switch to SSH for authentication
-or direct interaction; return to the assistant when finished. After a timeout
-or disconnect, poll the existing command ID or inspect the result. Do not rerun
-work with an unknown outcome. [Remote tools](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#ssh-mcp-tools) lists the
-full MCP and command-line interfaces. `--no-ssh-mcp` keeps CLI/manual operation
-when automatic MCP is intentionally disabled.
+If the SSH tools do not work, start CX with `--no-ssh-mcp`. The assistant then
+uses `cx-remote`. Slurm sessions need the SSH tools. See
+[SSH Tools](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#ssh-mcp-tools) for the complete list and its limits.
 
-## Browse Files Without Repeated Remote Commands
+> **The assistant has your permissions on the server.** It can change or delete
+> everything that your account can.
 
-Add a read-only SSHFS view:
+### Commands With an Unknown Result
+
+After a lost connection or an interrupted command, CX may not know whether the
+command finished. It marks the result as unknown and never runs the command
+again. Check the effects on the server before you or the assistant repeat it.
+
+### Cancel a Command
+
+Ask the assistant to cancel. Or press **Ctrl-] r**, then **Ctrl-C**, and return
+with **Ctrl-] c** when the prompt is back. The command can already have changed
+something.
+
+If the assistant cancels and the server does not confirm within five seconds,
+CX blocks new commands until you have checked the terminal. See
+[The SSH Terminal Is Stuck After a Cancelled Command](https://github.com/BenjaminHerrera/CX/wiki/Troubleshooting#the-ssh-terminal-is-stuck-after-a-cancelled-command).
+
+### Reconnect
+
+If the connection closes, press **Ctrl-] r** and log in again. Then press
+**Ctrl-] c** at the prompt. The conversation continues, but the server shell is
+new: loaded modules, variables and the current directory are gone, and it starts
+in `--remote-dir` again.
+
+<a id="browse-files-without-repeated-remote-commands"></a>
+
+<a id="browse-server-files"></a>
+
+## 📁 Browse Server Files
+
+Add `--ssh-mount` to see the server directory as files:
 
 ```bash
 cx /path/to/local/project --ssh my-server \
   --remote-dir /remote/projects/app --ssh-mount
 ```
 
-The assistant can read `/workspace/remote` using normal container file tools.
-For writes to server files, opt in explicitly with `--ssh-mount=rw`.
+The assistant can then read `/workspace/remote` like local files. The mount is
+read-only. Use `--ssh-mount=rw` to allow changes. They reach the server at once.
 
-Mounting needs host SSHFS/FUSE, `fusermount3` or `fusermount`, server SFTP, and
-the host FUSE permissions described in [Installation](https://github.com/BenjaminHerrera/CX/wiki/Installation#optional-ssh-prerequisites).
-A read-only mount does not make remote shell commands read-only.
+- **You need** SSHFS and FUSE on your computer, SFTP on the server and an
+  absolute `--remote-dir`. See
+  [For SSH and Remote Files](https://github.com/BenjaminHerrera/CX/wiki/Installation#optional-ssh-prerequisites).
+- **Read-only applies to the files only.** The assistant can still change them
+  with commands on the server.
+- **The mount stays at `--remote-dir`.** It does not follow `cd`, a Slurm
+  allocation or a reconnect. If it disconnects, restart CX.
+- **`.codexignore` does not hide files** on the mount.
+- **Programs run through the SSH shell,** with server paths instead of
+  `/workspace/remote`.
 
-The mount stays attached to the initial login host/path. It does not follow a
-`cd`, a compute allocation or a shell reconnection. Restart CX if the filesystem
-view disconnects. Use [Slurm Setup](https://github.com/BenjaminHerrera/CX/wiki/Slurm-Setup) for CPU/GPU sessions and
-[Troubleshooting](https://github.com/BenjaminHerrera/CX/wiki/Troubleshooting) for handoff, mount and input problems.
+If mounting fails, the assistant does not start and CX shows the reason.
+
+<a id="use-github-in-ssh-mode"></a>
+
+## 🔑 Use GitHub in SSH Mode
+
+Set `CX_GH_TOKEN_FILE` when you start CX to use `gh` in the assistant's
+container. The server does not receive this token. See
+[GitHub CLI Access](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#github-cli-access).
+
+<a id="next-steps"></a>
+
+## 📚 Next Steps
+
+- [Slurm Setup](https://github.com/BenjaminHerrera/CX/wiki/Slurm-Setup): use CPU and GPU allocations.
+- [Watch for Changes](https://github.com/BenjaminHerrera/CX/wiki/Watch-for-Changes#wait-for-a-remote-result): wait for a result on a
+  server while the shell stays free.
+- [Troubleshooting](https://github.com/BenjaminHerrera/CX/wiki/Troubleshooting#ssh-and-remote-files): login, mount and
+  terminal problems.

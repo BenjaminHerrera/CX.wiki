@@ -1,6 +1,8 @@
 <!-- Generated from docs/MAINTAINING.md; edit the repository source. -->
 
-# Maintenance and verification
+<a id="maintenance-and-verification"></a>
+
+# 🧪 Maintenance and Verification
 
 The v2 integration is on `main`. This guide describes validation and packaging
 for current work; implementation-time records remain in the handbook's
@@ -17,7 +19,9 @@ modules. The MCP suite requires the locked SDK dependencies; other suites need n
 Host Node.js is needed for maintenance, not ordinary cx use. Host Python is
 required for managed interactive sessions, SSH mode and their tests.
 
-## Offline checks
+<a id="offline-checks"></a>
+
+## 🧪 Offline Checks
 
 Run from the repository or an extracted release. Installed program folders
 contain runtime code and documentation, while tests and maintenance scripts
@@ -34,6 +38,7 @@ node tests/import-sessions.mjs
 node tests/remote-client.mjs
 npm ci --prefix container/mcp --ignore-scripts
 node tests/mcp.mjs
+node tests/mcp-preflight.mjs
 python3 -B tests/ssh_bridge.py
 python3 -B tests/slurm_setup.py
 python3 -B tests/screens.py
@@ -44,10 +49,13 @@ python3 -B tests/screens.py
 | `scripts/docs.mjs --check` | Canonical handbook source inventory, local Markdown targets/anchors; wiki generation is also checked in CI and both extracted editions |
 | `import-sessions.mjs` | Copy-only native history migration, dry run, independent copies, archive/compression deduplication, conflicts, metadata merge, SQLite/WAL and missing/truncated rollout checks; opt-in native discovery and paginated resume |
 | `sessions.mjs` | Exact-ID removal, CLI collisions, transcript/index preservation, symlink refusal and native error handling; opt-in native Codex fixtures cover archives, descendants and SQLite cleanup |
+| `workflow-claude-membership.cjs`, `workflow_sessions.py`, `session_menu.py` | Typed Claude subagent membership, parent/action and rebinding checks, projection privacy, grouping and detail rendering; agent IDs never become standalone history targets. These offline checks alone do not establish native completion |
+| `workflow-native-claude.cjs`, `workflow-native-claude-native.cjs` | Offline native protocol/guard/lifecycle/recovery checks; opt-in actual Claude foreground dispatch, nested refusal, exact SIGKILL/no replay and matching-hook refusal with synthetic profiles/providers. Preserves native policy; no live subscription/write/host/image claim |
 | `smoke.mjs` | Shell syntax, Docker argument generation, workspace layout, file/directory mounts, masking, piped tasks, credential/path rejection, install/upgrade/removal, environments, packaging, and extracted editions |
 | `screens.py` | Saved screen isolation, full-width bars, normal/alternate scrollback, pinned history, resize, Unicode, dim text and background shading, indexed/RGB colors, underline styles, standalone imports, and optional native VT tests |
 | `slurm_setup.py` | Fake SSH server setup, separate aliases, paths with spaces, job-ID patterns, idempotence, hook discovery, configuration privacy, and refusal of unmanaged hooks |
 | `remote-client.mjs` | Command transport, quoting, streamed output, and returned exit status |
+| `mcp-preflight.mjs` | Real source adapter initialization, simulated status, unreadable/missing code, loader/protocol failures, bounded diagnostics and timeout; no installed-image claims |
 | `mcp.mjs` | SDK discovery, input validation, structured results, command routing, and adapter restarts |
 | `ssh_bridge.py` | Real PTYs with fake SSH, persistent shell state, framing, terminal handoff, resizing/restoration, manual input exclusion, terminal-reply ownership, Windows/enhanced keyboard modes, paste, wheel routing/encoding, capture toggle, history controls, theme reply isolation, TTY restoration, and mocked SSHFS setup/cleanup/instructions |
 
@@ -56,16 +64,44 @@ requests. The wrapper suite uses fake Docker. The SSH suite requires Linux
 PTYs and Python 3.11+; it mocks FUSE operations. Passing these tests does not
 establish live Docker, SFTP, SSHFS, or authentication compatibility.
 
-## Native CLI Account Compatibility
+<a id="native-cli-account-compatibility"></a>
+
+## 👤 Account Compatibility Checks
 
 Use `CX_NATIVE_HISTORY=1 CX_NATIVE_CLAUDE=/path/to/claude node tests/native-history.mjs`
 for real native storage, selected-auth resume and concurrent distinct conversation
 checks against a loopback simulator. This suite does not establish live account
-login, provider compatibility or Docker mount behavior. See [account verification
-and open gates](ACCOUNTS.md#verification-and-open-gates). Recheck compatible CLI
+login, provider compatibility or Docker mount behavior. See [supported
+versions](ACCOUNTS.md#supported-versions). Recheck compatible CLI
 versions when changing either version override or storage topology.
 
-## Live Docker verification
+The image pins both CLIs: `ARG CODEX_VERSION=0.178.0` and
+`ARG CLAUDE_VERSION=2.1.323` in `container/Dockerfile`, with the same defaults in
+`bin/cx` and `scripts/verify-mcp-image.sh`. The workflow native-worker previews
+and current-parent delivery accept only those exact versions. `tests/smoke.mjs`
+fails if a pin, a build default or a native gate drifts, and
+`scripts/verify-docker.sh` fails if the image's CLIs differ from the pins.
+Moving either pin is a separate change that updates the gates together and
+reruns the actual native suites (`CX_NATIVE_WORKFLOW=1 tests/workflow-native.cjs`
+and both native-dispatch harnesses) on the new version.
+
+<a id="native-workflow-suites"></a>
+
+## 🤖 Native Workflow Suites
+
+```bash
+scripts/verify-native.sh
+```
+
+This runs five suites with the real Codex and Claude programs of the built image.
+They cover workflow runs and the delivery of results to a conversation. Synthetic
+profiles and a loopback provider replace accounts and models. CI skips them, so
+run them before a release and after a change to launch options, the image or the
+pinned CLI versions. It takes about a minute.
+
+<a id="live-docker-verification"></a>
+
+## 🐳 Live Docker Verification
 
 On a supported host with a local Docker daemon:
 
@@ -73,7 +109,9 @@ On a supported host with a local Docker daemon:
 ./scripts/verify-docker.sh --build
 ```
 
-This builds the image, packages and extracts both editions, installs to a
+This builds the image, checks that its Codex and Claude versions equal the
+Dockerfile pins, checks as the runtime user that the packaged `cx-workflow` skill
+is readable and installed into both CLIs' profiles, packages and extracts both editions, installs to a
 disposable prefix, and runs containers against temporary projects. It checks
 the three-folder workspace layout, project and added-directory writes,
 standalone file writes, read-only ignore masks, and persistent storage. It
@@ -84,14 +122,19 @@ The source directory must be writable. Tests exercise paths containing spaces.
 Afterward, use a disposable project to validate live Codex sign-in and account
 access. Check each architecture and Docker mode you intend to support.
 
-## Live SSH and mount verification
+<a id="live-ssh-and-mount-verification"></a>
+
+## 🌐 Live SSH and Mount Verification
 
 On a host with Python 3.11+, OpenSSH, SSHFS/FUSE, and an accessible SSH/SFTP
 server, use a disposable remote directory:
 
-1. Start an SSH session with a configured alias and `--remote-dir`. Complete
-   login/MFA directly, then press Ctrl-] c. Check `cx-remote status` and run
-   commands that change directory and export a variable; confirm state persists.
+1. Start a managed interactive SSH session with a configured alias and
+   `--remote-dir`. Complete login/MFA and any Bash startup prompts. Confirm
+   Sessions opens without a shortcut. With a disposable empty history, confirm
+   CX starts the selected assistant instead. Dismiss the initial menu and press
+   Ctrl-] c to check the manual launch path. Check `cx-remote status` and
+   confirm that a directory change persists when you start a nested `bash -i`.
 2. Switch with Ctrl-] r and Ctrl-] c. Confirm each saved screen restores
    without the other session's text, the full-width bar changes green/blue,
    and the bar survives clear-screen commands, alternate buffers, and resizing. Repeat Ctrl-] r at a password/MFA
@@ -124,7 +167,9 @@ fixtures, not through a live Windows Terminal application. Live
 Windows Terminal/WSL sessions, Docker builds and bind mounts, SSHFS/FUSE,
 real sign-in, and Delta MFA remain unverified in the supplied environment.
 
-## Build shareable archives
+<a id="build-shareable-archives"></a>
+
+## 📦 Build Release Archives
 
 Update `VERSION`, the changelog, and release-specific documentation first:
 
@@ -134,12 +179,12 @@ cd dist
 sha256sum -c SHA256SUMS
 ```
 
-For version 1.2.1 the outputs are:
+For version 2.4.0 the outputs are:
 
 ```text
 dist/
-├── cx-1.2.1-install.tar.gz
-├── cx-1.2.1-portable.tar.gz
+├── cx-2.4.0-install.tar.gz
+├── cx-2.4.0-portable.tar.gz
 └── SHA256SUMS
 ```
 
@@ -157,18 +202,20 @@ fixtures, and Python bytecode are ignored by Git and excluded from archives.
 Keep intended runtime helpers and tests in the release file list even when
 those files have not yet been committed.
 
-## Source lineage
+<a id="source-lineage"></a>
+
+## 📄 Source Origin and Licenses
 
 The original inputs were `.local/bin/cx`,
 `.local/bin/cx-config/config.toml`, and the Dockerfile, `cx-entrypoint`, and
 `cx-env` under `.local/share/cx`. Personal settings, credentials, workspace
 metadata, and existing environments were not imported into the repository.
 
-The original files had no license notice. The source owner should choose a
-distribution license before public publication; this package does not assign
-one on their behalf. Container components retain their upstream licenses. The bundled renderer
-libraries retain their own licenses and replaceable source copies. See
-[third-party notices](https://github.com/BenjaminHerrera/CX/blob/b85a0515dd7f4c8bec80c9af6ca2ea75855894c2/bin/vendor/README.md); retain every listed source and
+CX is released under the [MIT license](https://github.com/BenjaminHerrera/CX/blob/main/LICENSE) starting with 2.4.0. Earlier
+releases were published without a license. Container components retain their
+upstream licenses. The bundled renderer libraries retain their own licenses and
+replaceable source copies. See
+[third-party notices](https://github.com/BenjaminHerrera/CX/blob/main/bin/vendor/README.md); retain every listed source and
 license file when updating or packaging them. The screen suite verifies that
 the renderer imports with site packages disabled.
 
@@ -204,3 +251,15 @@ handoff, Windows Terminal selection/paste, or scheduler compatibility. Confirm
 fresh guidance and native ownership failures on an integrated host before release.
 Claude writer leases cover interactive supervision and managed exec/print launches;
 inspect stale leases/gates only with the related writers and maintenance stopped.
+
+<a id="cx-18-github-cli-validation"></a>
+<a id="cx-18-ssh-handoff-and-connection-check-validation"></a>
+<a id="cx-18-watcher-and-session-maintenance-validation"></a>
+<a id="cx-13-validation-target-v212"></a>
+<a id="cx-22-archive-and-routing-validation"></a>
+<a id="cx-25-preview"></a>
+<a id="owner-docker-and-ssh-checks"></a>
+
+## 📜 Validation Records
+
+Results from earlier versions are in [Validation Records](https://github.com/BenjaminHerrera/CX/wiki/Validation-Records).

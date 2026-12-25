@@ -7,8 +7,11 @@ This page is a historical record, not the current branching instructions.
 Use the latest `origin/main` for new work and target PRs at `main`; see
 [Contributing](https://github.com/BenjaminHerrera/CX/wiki/Contributing) and [Development](https://github.com/BenjaminHerrera/CX/wiki/Development).
 
-The branch name did not assign a package release version. `VERSION` remains
-`1.2.1` until a separately requested release changes it. For user instructions,
+The branch name did not assign a package release version. The later owner-requested
+version update introduced `2.0.1`, including the CX-11 session-menu changes.
+Version 2.1.2 fixed SSH MCP startup permissions, and 2.1.3 preserved Codex
+Sessions history paths. The current source version is `2.2.0`, including
+change-driven monitoring and the CX-18 integration. For user instructions,
 start with the [handbook](https://github.com/BenjaminHerrera/CX/wiki/Home) or [upgrade guide](https://github.com/BenjaminHerrera/CX/wiki/Upgrade-and-Back-Up).
 
 ## Delivered Work

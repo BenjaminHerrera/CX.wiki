@@ -1,289 +1,257 @@
 <!-- Generated from docs/INSTALL.md; edit the repository source. -->
 
-# Installation and distribution
+<a id="installation-and-distribution"></a>
 
-[Handbook home](https://github.com/BenjaminHerrera/CX/wiki/Home) · [First installation walkthrough](https://github.com/BenjaminHerrera/CX/wiki/Getting-Started) · [Upgrade and backup walkthrough](https://github.com/BenjaminHerrera/CX/wiki/Upgrade-and-Back-Up)
+# 📦 Installation
 
-The multi-CLI/session-menu integration is merged into `main`. Use a checkout
-of `main` for the current source installation. The examples below also cover
-packaged editions when archives are available; they do not imply that a GitHub
-release has been published. `VERSION` remains `1.2.1`.
+[Handbook home](https://github.com/BenjaminHerrera/CX/wiki/Home) · [Getting Started](https://github.com/BenjaminHerrera/CX/wiki/Getting-Started) · [Upgrade and Back Up](https://github.com/BenjaminHerrera/CX/wiki/Upgrade-and-Back-Up)
 
-## 1. Prepare Docker
+New to CX? [Getting Started](https://github.com/BenjaminHerrera/CX/wiki/Getting-Started) is the short version. This page
+covers every installation option.
 
-Install Docker for your Linux distribution using its official installation
-instructions, or use Docker Desktop with WSL2 integration. Start Docker and
-confirm that both commands work as your normal user:
+CX comes in two editions with the same features:
 
-```bash
-docker version
-docker info
-```
+| Edition | Choose it when | Where your data lives |
+|---|---|---|
+| **Installed** | CX stays on one computer | `~/.local/share/cx` |
+| **Portable** | You want everything in one movable directory | `data/` inside the bundle |
 
-cx does not install Docker, change group membership, or require `sudo` for its
-own installation. Avoid running cx as root: containers use the invoking user's
-numeric UID/GID so project files retain that ownership. Use a local Docker
-context with access to the project path. User namespace remapping and rootless
-Docker may require additional bind mount ownership configuration.
+<a id="1-prepare-docker"></a>
 
-The image supports Linux amd64 and arm64. Native macOS and PowerShell are not
-supported by these GNU/Linux host scripts. Inside WSL2, keep projects in the
-Linux filesystem for normal Linux permissions.
+## 🐳 Prepare Your Computer
 
-## Optional SSH prerequisites
+CX runs on Linux and on Windows through WSL2, on amd64 and arm64. Native macOS
+and PowerShell are not supported.
 
-Managed interactive local sessions require host Python 3.11+ for the saved-screen
-session menu, but no SSH setup. Noninteractive tasks and history maintenance do
-not require host Python. For `--ssh`, also install OpenSSH and use an interactive
-terminal. The
-remote session must reach a Bash shell. Host SSH aliases, keys, agents, jump
-hosts, and authentication policies are used directly; no third-party Python
-packages are needed: the terminal renderer and its pure Python libraries
-ship with cx. tmux is not required. cx does not install host dependencies
-automatically.
+1. Install Docker using its official instructions, or use Docker Desktop with
+   WSL2 integration.
+2. Check that it works as your normal user:
 
-For `--ssh-mount`, the host additionally needs SSHFS, working FUSE, and
-`fusermount3` or `fusermount`. The server must support SFTP. The mount uses
-`allow_other,default_permissions` for Docker access, so non-root users
-normally need `user_allow_other` enabled in `/etc/fuse.conf`. Configure that
-intentionally on your host; cx does not edit it. Rootless/remapped Docker
-can need further UID and permission configuration.
+   ```bash
+   docker version
+   docker info
+   ```
+3. Check that you have Bash 4+ and Python 3.11+. No Python packages or tmux are
+   needed.
 
-See [SSH usage](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#work-through-ssh) for terminal handoff, MFA,
-read/write mount modes, and reconnection behavior.
+Do not run CX as root. Containers use your user ID, so files keep your
+ownership. CX never installs software on your computer, changes groups or asks
+for `sudo`. Use a local Docker daemon that can access your projects. Rootless
+Docker and user namespace remapping may need extra permission settings. In WSL2,
+keep projects in the Linux filesystem.
 
-## 2. Verify and extract a release
+<a id="optional-ssh-prerequisites"></a>
 
-If you received both archives and the checksum file:
+### For SSH and Remote Files
 
-```bash
-sha256sum -c SHA256SUMS
-tar -xzf cx-1.2.1-install.tar.gz
-cd cx-1.2.1-install
-```
+- **`--ssh`** needs OpenSSH and an interactive terminal. CX uses your SSH
+  aliases, keys and jump hosts as they are. The server has to give you a Bash
+  shell.
+- **`--ssh-mount`** also needs SSHFS, working FUSE and `fusermount3` or
+  `fusermount`. The server must support SFTP. Non-root users normally need
+  `user_allow_other` in `/etc/fuse.conf`, because Docker has to read the mount.
+  CX does not change that file for you.
 
-For portable use, extract `cx-1.2.1-portable.tar.gz` instead. The checksum command
-expects both archives to be present; if you downloaded only one, compare its
-`sha256sum` output with its matching line in `SHA256SUMS`. Checksums detect
-accidental changes; they do not authenticate an untrusted publisher.
+See [SSH and Remote Files](https://github.com/BenjaminHerrera/CX/wiki/SSH-and-Remote-Files) for how to connect.
 
-## 3. Install and sign in
+<a id="3-install-and-sign-in"></a>
+
+## 🚀 Install
+
+From the repository:
 
 ```bash
+git clone https://github.com/BenjaminHerrera/CX.git
+cd CX
 ./install.sh
-export PATH="$HOME/.local/bin:$PATH"
+```
+
+<a id="2-verify-and-extract-a-release"></a>
+
+Or from a [release](https://github.com/BenjaminHerrera/CX/releases/latest).
+Download the archive and `SHA256SUMS`, then:
+
+```bash
+sha256sum --ignore-missing -c SHA256SUMS
+tar -xzf cx-2.4.0-install.tar.gz
+cd cx-2.4.0-install
+./install.sh
+```
+
+The checksum detects a damaged download. It does not prove who published it.
+
+Then add CX to your PATH, add an account and open a project:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"     # add this line to ~/.bashrc as well
 cx --doctor
 cx accounts add --agent codex --account personal --auth subscription
 cx --agent codex --account personal --login
 cx /path/to/project
 ```
 
-The export above affects this terminal. Add it to your shell profile for future
-terminals. The first build downloads the Node base image, Linux tools,
-Micromamba, and both CLI npm packages. It can take several minutes. A failed
-build stops installation before changing the installed program.
+The first build downloads the base image, Linux tools, Micromamba and both
+assistants. It can take several minutes. If the build fails, the installed
+program is not changed.
 
-Use `./install.sh --prefix /some/writable/location` for a different installation
-prefix. Add that prefix's `bin` directory to PATH. Prefix selection changes
-**program and system configuration** locations; the default credential and
-environment paths stay under your home directory. Override `CX_DATA_HOME`
-and `CX_ENV_HOME` if desired. Explicit `CX_CODEX_HOME` selects legacy Codex mode.
+### Installer Options
 
-Use `./install.sh --no-build` to copy the program without accessing Docker or
-networks. Then run `cx --build` when Docker is available. The installer never
-installs dependencies on the host.
+| Option | Effect |
+|---|---|
+| `--prefix DIR` | Install to `DIR/bin` and `DIR/share/cx`. Accounts and environments stay in your home directory unless you set `CX_DATA_HOME` and `CX_ENV_HOME` |
+| `--no-build` | Copy the program only. Run `cx --build` later |
+| `--keep-backups N` | Keep the newest `N` program backups instead of three. Use `all` to keep every one |
 
-## Account Migration and Image Rebuild
+<a id="use-another-drive"></a>
 
-Rebuild the image after this update. Fresh managed profiles do not import existing
-native credentials or history automatically. To copy conversations separately,
-use the [native session importer](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#import-existing-native-sessions).
-Create profiles and sign in explicitly as shown
-above; see [accounts and history](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History) for storage paths and open live
-validation gates. To retain an existing native Codex home, explicitly set
-`CX_CODEX_HOME="$HOME/.codex"`; for an older portable bundle, use its `data/codex`
-path. Legacy mode cannot be combined with managed selection or Claude.
+### Keep CX on Another Drive
 
-The image defaults to Claude 2.1.323; set `CX_CLAUDE_VERSION` before building for
-an override. `CX_CODEX_VERSION` remains supported. Both Claude self-update paths
-are disabled; update through an image rebuild. Claude permission bypass requires
-a non-root host UID. The integration did not assign a new package release version.
+Make `~/.local/share/cx` a symlink to a private directory on that drive, then
+install as usual. The drive has to be mounted whenever you use, upgrade or
+remove CX. The package cache and the shared environment store may be below a
+symlinked directory, but must themselves be real directories that you own.
 
-## Portable edition
+<a id="portable-edition"></a>
+
+## 🎒 Use the Portable Edition
 
 ```bash
-tar -xzf cx-1.2.1-portable.tar.gz
-cd cx-1.2.1-portable
+tar -xzf cx-2.4.0-portable.tar.gz
+cd cx-2.4.0-portable
 ./cx --build
 ./cx accounts add --agent codex --account personal --auth subscription
 ./cx --agent codex --account personal --login
 ./cx /path/to/project
 ```
 
-The launcher uses `data/profiles`, `data/history` and `data/environments` beside itself. They are
-created on first use. The image lives in Docker's storage, outside the bundle.
-You can relocate the bundle and continue using the same credentials and
-workspace environments on a compatible host. Keep Unix permissions intact.
-Do not put the bundle inside the project you expose to cx.
+- **Keep the bundle outside your projects.** Its `data/` directory contains your
+  logins, conversations and environments.
+- **You can move it** to another place or a compatible computer. Keep the file
+  permissions. The Docker image is not part of the bundle, so build it again.
+- **Environments follow the Git repository.** A project without a Git origin is
+  matched by its path instead, so it gets a new environment if you move it. To
+  use an environment on another computer, export and recreate it with
+  Micromamba.
 
-Workspace environments are keyed by the canonical absolute project path.
-Moving a project to a different absolute path selects a different environment
-store. Moving only the bundle keeps the association with that project. Use
-Micromamba environment exports to recreate environments across machines or
-architectures; copied environment binaries may contain absolute paths or be
-architecture dependent.
+<a id="account-migration-and-image-rebuild"></a>
+<a id="build-options"></a>
 
-## Updates
+## 🔧 Build Options
 
-Download/extract a fresh install release and run its `./install.sh`. Managed
-program files are replaced and the old program is saved under
-`PREFIX/share/cx/backup-TIMESTAMP.SUFFIX/program`. The existing
-`PREFIX/share/cx/config/config.toml` is kept. Compare it with the new release's
-`config/config.toml` if you want new default instructions. Credentials and
-workspace environments are not part of the program update.
-
-<a id="upgrading-to-112"></a>
-<a id="upgrading-to-113"></a>
-<a id="upgrading-to-114"></a>
-<a id="upgrading-to-120"></a>
-
-### Upgrading to 1.2.1
-
-From the updated repository or extracted `cx-1.2.1-install` directory,
-on your Linux/WSL host outside cx:
-
-```bash
-./install.sh
-cx --version
-# Expected: cx 1.2.1
-```
-
-Reuse your original `--prefix` if customized. The default build installs the
-MCP adapter and its locked dependencies into the image. Exit old sessions
-and start new ones. Unlike 1.1.x host-only patches, automatic MCP requires a
-new image. Version 1.2.1 also requires the remote startup hook for interactive
-CPU/GPU sessions; see [interactive setup](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#interactive-cpu-and-gpu-sessions).
-Run `cx --setup-slurm SSH_ALIAS --shared-dir /shared/path/cx` on the host to
-install it and save a separate location per SSH alias. Interactive allocations
-now require explicit setup instead of a site-specific fallback. To migrate
-an existing managed installation, rerun setup with the desired existing or new
-shared cx root; the installer recognizes and upgrades previous managed hooks.
-Restart active sessions after upgrading. Setup does not need Docker.
-If you use `./install.sh --no-build`, run `cx --build` afterward,
-or temporarily use `--ssh HOST --no-ssh-mcp`. Missing adapters fail explicitly.
-
-User MCP configuration is preserved. The session-only name `cx_ssh` is
-reserved; rename a conflicting server or use `--no-ssh-mcp`. This feature does
-not change Codex approval settings or grant additional permissions.
-
-For portable upgrades, extract `cx-1.2.1-portable.tar.gz`, transfer private
-`data/` while sessions are stopped, merge intentional configuration changes,
-and run `./cx --build`. Never replace saved data with an empty directory.
-Credentials, environment stores, and workspace paths are unchanged.
-
-### Workspace migration from 1.0.x
-
-The three-folder layout was introduced in 1.1.0 and is unchanged in 1.2.1.
-When upgrading from 1.0.x or older, rebuild the image and update scripts:
-
-| Previous container path | 1.1.x container path |
+| Command | Effect |
 |---|---|
-| `/workspace/FILE` | `/workspace/main/FILE` |
-| `/cx-external/NAME` | `/workspace/cx-external/NAME` |
-| `/remote/FILE` (development SSH builds) | `/workspace/remote/FILE` |
+| `cx --build` | Refresh the base image and reuse cached layers |
+| `cx --rebuild` | Build every layer again |
 
-Sessions now start at `/workspace` so all three locations are visible.
-Use `cd main` for the selected local project. Host project paths, command-line
-source directory arguments, credentials, and environment stores do not move.
-
-The installed `config/config.toml` remains preserved. Compare
-`~/.local/share/cx/config/config.toml` (or your prefix's equivalent) with the
-release's `config/config.toml` and merge desired layout/file instructions.
-SSH sessions additionally inject current session guidance even when the
-preserved base text is older. Portable users should retain their private
-`data/` and merge intentional configuration changes into the new bundle.
-
-### Rollback and portable updates
-
-To undo a program update, first move the current `program` directory aside,
-then move a backup's `program` back to `PREFIX/share/cx/program`. The launcher
-symlink will point to it. Program backups do not include Docker images: tag
-an image separately before rebuilding if you need an image rollback.
-
-For portable updates, extract a fresh bundle and, with cx stopped, move your
-old `data/` directory into it. Also copy any intentional `config/config.toml`
-changes. Never overwrite a bundle's existing data with an empty directory.
-
-`cx --build` refreshes the base image and builds using cached layers. Cached
-npm layers may retain an older Codex version. `cx --rebuild` refreshes every
-layer and installs the currently selected package version. For a specific
-version and a separate image tag:
+The image contains Codex CLI 0.178.0 and Claude Code 2.1.323. To choose another
+version, or to keep a second image:
 
 ```bash
 CX_IMAGE=local/cx:team CX_CODEX_VERSION=YOUR_VERSION cx --rebuild
 CX_IMAGE=local/cx:team cx /path/to/project
 ```
 
-Replace `YOUR_VERSION` with a published npm version. `latest` is the default;
-these sources do not promise reproducible image bytes. For stricter builds,
-pin the Node base digest, `CODEX_VERSION`, and apt sources in the Dockerfile.
-Micromamba is already pinned to the supplied version and its downloaded binary
-is checked against the release checksum.
+`CX_CLAUDE_VERSION` works the same way. Native workflow workers accept only the
+default versions. Claude does not update itself inside CX, so update it by
+rebuilding the image. Builds are not byte-for-byte reproducible.
 
-## Migrate from the supplied .local layout
+<a id="transfer-a-docker-image-without-rebuilding"></a>
 
-The installer refuses to overwrite an unrelated `PREFIX/bin/cx`, including the
-original launcher. Preserve it by renaming it first:
+### Copy an Image to Another Computer
+
+On the computer that has the image:
+
+```bash
+docker save -o cx-image.tar local/codex-isolated:latest
+```
+
+On the other one, with the same CPU architecture and CX already installed:
+
+```bash
+docker load -i cx-image.tar
+cx --doctor
+```
+
+<a id="updates"></a>
+<a id="upgrading-to-112"></a>
+<a id="upgrading-to-113"></a>
+<a id="upgrading-to-114"></a>
+<a id="upgrading-to-120"></a>
+<a id="upgrading-to-121"></a>
+<a id="upgrading-to-201"></a>
+<a id="upgrading-to-210"></a>
+<a id="upgrading-to-211"></a>
+<a id="upgrading-to-212"></a>
+<a id="upgrading-to-213"></a>
+<a id="upgrading-to-221"></a>
+<a id="upgrading-to-230"></a>
+<a id="rollback-and-portable-updates"></a>
+
+## 🔄 Upgrade or Roll Back
+
+Run the new version's `./install.sh` with your original options. Your settings,
+accounts, conversations and environments are kept.
+[Upgrade and Back Up](https://github.com/BenjaminHerrera/CX/wiki/Upgrade-and-Back-Up) covers backups, portable bundles, rolling
+back and older versions.
+
+<a id="cx-13-mcp-adapter-rebuild-target-v212"></a>
+<a id="mcp-adapter-errors"></a>
+
+### If the SSH Adapter Does Not Start
+
+CX checks its SSH adapter before the assistant starts. A permission or loading
+error usually means that the image is older than the program. Run
+`cx --rebuild` (portable: `./cx --rebuild`) and start a new session.
+
+If you cannot rebuild yet, connect with `--ssh HOST --no-ssh-mcp`. The
+assistant then uses `cx-remote` for server commands. Never repeat an earlier
+command whose result is unknown.
+
+The adapter's name, `cx_ssh`, is reserved. Rename your own MCP server if it uses
+the same name.
+
+<a id="workspace-migration-from-10x"></a>
+
+### Workspace Paths Before 1.1
+
+| Path in 1.0.x | Path now |
+|---|---|
+| `/workspace/FILE` | `/workspace/main/FILE` |
+| `/cx-external/NAME` | `/workspace/cx-external/NAME` |
+| `/remote/FILE` | `/workspace/remote/FILE` |
+
+Sessions start in `/workspace`. Update scripts that use the old paths. Nothing
+moves on your computer.
+
+<a id="migrate-from-the-supplied-local-layout"></a>
+
+### Replace Another `cx` Command
+
+The installer does not overwrite a `cx` that it did not install. Move the old
+one aside first:
 
 ```bash
 mv "$HOME/.local/bin/cx" "$HOME/.local/bin/cx.original"
 ./install.sh
 ```
 
-The installed edition preserves `~/.local/share/cx/environments` and creates
-fresh account homes under `~/.local/share/cx/data`. To reuse `~/.codex`, explicitly
-set `CX_CODEX_HOME="$HOME/.codex"` (legacy mode). The old Dockerfile, environments, and
-`~/.local/bin/cx-config` directory are left in place. To retain customized
-system instructions, copy the old `cx-config/config.toml` into
-`~/.local/share/cx/config/config.toml` after installation. Review that file
-before copying; defaults are already provided. Save custom changes to the old
-Dockerfile separately and apply them to the new `program/container/Dockerfile`.
+Existing environments in `~/.local/share/cx/environments` are kept. To keep
+using your normal `~/.codex` directory instead of CX accounts, set
+`CX_CODEX_HOME="$HOME/.codex"`. This also turns off the Sessions menu.
 
-## Transfer a Docker image without rebuilding
+<a id="remove-an-installation"></a>
 
-On a host where the image has been built:
+## 🧹 Remove CX
 
 ```bash
-docker save -o cx-image.tar local/codex-isolated:latest
+~/.local/share/cx/program/uninstall.sh
+# with a custom prefix:
+./uninstall.sh --prefix DIR
 ```
 
-Transfer the image archive and a clean portable bundle to a host with the same
-CPU architecture, then run:
+This removes the program and its command. Your configuration, accounts,
+environments, program backups and Docker images stay, and so do your projects.
+Delete `~/.local/share/cx` yourself if you no longer need that data.
 
-```bash
-docker load -i cx-image.tar
-/path/to/bundle/cx --doctor
-/path/to/bundle/cx --login
-```
-
-This avoids a build download. Codex still needs service connectivity. The
-provided release archives do not contain `cx-image.tar`.
-
-## Remove an installation
-
-From an install release:
-
-```bash
-./uninstall.sh
-# For a custom prefix:
-./uninstall.sh --prefix /some/writable/location
-```
-
-You can also invoke `~/.local/share/cx/program/uninstall.sh`. Removal deletes
-the managed program and its launcher symlink. It preserves configuration,
-credentials, environment stores, program backups, and Docker images. Remove
-a PATH line from your profile yourself if it is no longer useful.
-
-Portable removal consists of stopping its containers and deleting its bundle.
-That also deletes its private `data/`; copy anything you want to keep first.
-Deleting a bundle or uninstalling cx never deletes project directories.
+To remove a portable bundle, stop its sessions and delete its directory. This
+deletes its `data/` as well.

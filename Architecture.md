@@ -1,10 +1,14 @@
 <!-- Generated from docs/ARCHITECTURE.md; edit the repository source. -->
 
-# System map and access model
+<a id="system-map-and-access-model"></a>
+
+# 🧱 Architecture and Access Model
 
 [Handbook home](https://github.com/BenjaminHerrera/CX/wiki/Home) · [Workspace walkthrough](https://github.com/BenjaminHerrera/CX/wiki/Workspaces-and-Environments) · [Session walkthrough](https://github.com/BenjaminHerrera/CX/wiki/Sessions)
 
-## Package layout
+<a id="package-layout"></a>
+
+## 📁 Package Layout
 
 ```text
 cx package/
@@ -36,7 +40,9 @@ That launcher resolves its real path. `program/config` links to the preserved
 `PREFIX/share/cx/config`, so upgrades replace code independently of settings.
 Portable mode reaches the same launcher through the top-level `cx` wrapper.
 
-## Account Adapters and Shared History
+<a id="account-adapters-and-shared-history"></a>
+
+## 👤 Account Adapters and Shared History
 
 `bin/cx-accounts.sh` owns host metadata, combined CLI/account selection, and
 selected-profile/history mounts. `container/cx-agent` contains the two built-in
@@ -79,7 +85,9 @@ concurrency contract and live-check limitations. Both adapters share SSH/MCP;
 the [CX-2 record](https://github.com/BenjaminHerrera/CX/wiki/CX2-Validation) retains its implementation-time validation.
 Native configuration and ownership checks remain in force.
 
-## Agent-Neutral SSH Launch
+<a id="agent-neutral-ssh-launch"></a>
+
+## 🌐 SSH Launch
 
 The host adapter module `bin/cx_agent.py` builds CLI-specific session overrides;
 the supervisor retains PTYs, filesystem lifecycle and command ownership only.
@@ -98,7 +106,9 @@ Both assistants reuse command tracking, cancellation and Slurm readiness matchin
 The assistant bar shows the selected CLI/account. See [validation](https://github.com/BenjaminHerrera/CX/wiki/CX2-Validation)
 for open live integration gates; fixtures do not prove live terminal or site parity.
 
-## Session data flow
+<a id="session-data-flow"></a>
+
+## 🔄 Session Data Flow
 
 `cx sessions remove ID` starts a separate, network-disabled Node utility in the
 existing image. The host mounts `cx-sessions.mjs` and its app-server client
@@ -135,7 +145,9 @@ ripgrep, jq, curl, SSH client tools, bubblewrap, Bash, and tini. It does not
 include a complete Python or application development environment. Optional
 SSH supervision runs on the host; development environments live in `/cx-env`.
 
-## Mounts and persistence
+<a id="mounts-and-persistence"></a>
+
+## 💾 Mounts and Persistence
 
 | Container path | Source | Behavior |
 |---|---|---|
@@ -144,14 +156,38 @@ SSH supervision runs on the host; development environments live in `/cx-env`.
 | `/workspace/remote` | Optional host SSHFS mount | Read-only by default; rw edits affect the server |
 | `/codex-home` or `/claude-home` | Selected private profile | Persistent selected-account credentials, settings and caches |
 | `/cx-history` | Selected CLI history | Shared native history and resume metadata |
+| `/cx-cache` | `CX_CACHE_HOME` or `CX_DATA_HOME/cache` | Shared package downloads, writable across projects |
+| `/cx-env-shared` | `CX_ENV_SHARED_HOME`, default `CX_ENV_HOME/shared` | Owner-only environments in sessions and workflow services, read-only by default. `CX_ENV_SHARED_WRITE=1` requires an exclusive lock for the container lifetime. Overlapping extra mounts are refused |
 | `/cx-env` | Workspace subfolder of `CX_ENV_HOME` | Persistent environments and selection |
 | `/etc/codex` | Package configuration directory | Read-only system configuration |
 | `/cx-ssh/bridge.sock` | Private host socket, SSH mode only | Serialized command requests and output |
 | `/home/codex`, `/tmp` | Container tmpfs | Discarded when the container exits |
 
-Local environment stores are keyed by a sanitized project basename and the
-first 16 hexadecimal digits of SHA-256 of its canonical absolute path.
-`workspace-path` records the source path, `active` stores the selected name,
+The launcher mounts the host user's mode `0700` cache in sessions. Workflow
+services copy the same mount and environment. The launcher sets
+`PIP_CACHE_DIR=/cx-cache/pip`, `UV_CACHE_DIR=/cx-cache/uv`,
+`npm_config_cache=/cx-cache/npm`, `YARN_CACHE_FOLDER=/cx-cache/yarn` and
+`CONDA_PKGS_DIRS=/cx-cache/conda` for Micromamba and conda.
+These five settings also reach checks. Cargo keeps its temporary home because
+`CARGO_HOME` can contain credentials and configuration alongside registry and
+Git data. Use [cx cache clear](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#share-package-downloads) on the host.
+
+Under `CX_ENV_HOME`, `CX_ENV_STORE` then `.cx/env` select `named+NAME`.
+A host adoption record (`adopt+` plus the full canonical path SHA-256)
+pins a target ahead of automatic lookup. Existing path directories keep
+their sanitized basename and first 16 hex digits of the canonical path
+SHA-256, with `workspace-path` recording the source. For fresh paths,
+`repo+` plus SHA-256 of lowercase host and case-sensitive repository path
+identifies a network Git origin. Scheme, credentials, query, fragment,
+trailing slash and `.git` are discarded. Local absolute, dot-relative and
+`file:///` origins use a canonical local source path in a separate namespace.
+Plain paths preserve literal `#` and `?` characters. In file URLs, encode them
+as `%23` and `%3F` to select the same store.
+Without a supported origin, CX uses the workspace path.
+The plus sign separates these keys from legacy basenames.
+Workflow services inherit the exact session mount. New registry entries
+record the selection rule and path digest, checked against the resolved store and Docker
+mount before recovery or resume. In each store, `active` holds the selection,
 and `envs/` holds Micromamba environments. A new environment is never created
 automatically. SSH host selection does not create a separate remote
 Micromamba store or install packages on the server.
@@ -162,12 +198,19 @@ that location and its masks. A standalone file bind mount exposes only that
 file, supports in-place writes, and cannot be removed or replaced by rename
 at its container mountpoint. Canonical credential paths are rejected.
 
-## SSH supervision and remote mounts
+<a id="ssh-supervision-and-remote-mounts"></a>
+
+## 🌐 SSH Supervision and Remote Mounts
 
 The Python 3.11+ supervisor owns separate PTYs for host OpenSSH and the
 Docker/Codex launcher. Keyboard input reaches only the selected terminal.
-Users complete authentication directly; terminal handoff uses Ctrl-] r and
-Ctrl-] c. Remote commands run serially in one Bash shell and return combined
+Users complete authentication directly. For an eligible initial connection,
+OpenSSH requests an interactive Bash login shell with a one-time
+`PROMPT_COMMAND` hook. The hook performs setup and emits a randomized status
+marker after the login files finish. The bridge consumes the marker and opens
+Sessions without sending keystrokes to the remote PTY. Custom SSH commands and
+shell configurations that replace the hook can use Ctrl-] c at a Bash prompt.
+Remote commands run serially in one Bash shell and return combined
 terminal output and status using randomized start/completion markers. Echoed
 internal command text is excluded from results, and each command restores
 its starting remote TTY settings on normal completion.
@@ -183,9 +226,9 @@ Clicks, drags, out-of-bounds events, and reports received with wheel capture
 disabled are discarded. Shift-drag preserves native terminal selection;
 Ctrl-] m disables capture for plain dragging. Bracketed paste bypasses shortcut
 interpretation; enhanced keyboard releases are not treated as new keypresses.
-Switching to an existing terminal does not inject shell text during password
-or MFA entry. The initial Ctrl-] c still performs shell setup and must be used
-only after reaching a Bash prompt. The display layer keeps an independent normal and alternate terminal screen
+Switching to an existing terminal only changes input routing. The initial
+manual Ctrl-] c performs shell setup at a Bash prompt. The display layer keeps
+an independent normal and alternate terminal screen
 for each PTY. It draws only the active screen, never replays raw background
 output, and reserves a full-width top row: green for SSH, blue for CODEX.
 Notices stay in this row. Child PTY dimensions exclude it. The enclosing
@@ -226,7 +269,9 @@ supervisor attempts unmounting after the local session stops. Failed unmounts
 retain the temporary directory rather than recursively traversing a live
 remote filesystem. See [SSH usage](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#work-through-ssh) for recovery.
 
-## Instructions and configuration
+<a id="instructions-and-configuration"></a>
+
+## 🔧 Instructions and Configuration
 
 Normal launches mount the package's `config.toml` as system configuration.
 SSH launches read its `developer_instructions` and append session details
@@ -240,7 +285,9 @@ The container entrypoint selects the persistent environment before starting
 Codex or a shell. `cx --shell` performs environment setup but does not start
 Codex or inject developer instructions.
 
-## Access boundaries
+<a id="access-boundaries"></a>
+
+## 🔒 Access Boundaries
 
 Docker is the local outer boundary. Codex runs with `--sandbox danger-full-access`
 inside it and can modify the shared writable files, credentials, and local
@@ -270,7 +317,21 @@ Release packaging uses an explicit source list. It excludes credentials,
 runtime data, environments, and caches. Never distribute a used portable
 bundle wholesale; its private `data/` can contain tokens and project data.
 
-## SSH MCP adapter (1.2.0)
+<a id="background-watch-transport"></a>
+
+## 👀 Background Watch Transport
+
+Assistant launches with host Python and OpenSSH run through
+`bin/cx-watch-launch.py`, which mounts a private `/cx-watch-host` socket.
+The socket accepts bounded watch requests for aliases resolved by host
+OpenSSH. Each request uses a separate batch SSH channel and keeps host
+credentials on the host. Local CX sessions can use this transport too.
+The launcher closes active watch connections when the container exits.
+The SSH bridge's existing watch endpoint remains available for older clients.
+
+<a id="ssh-mcp-adapter-120"></a>
+
+## 🌐 SSH Adapter
 
 Codex starts a container-local Node stdio MCP adapter, which forwards requests
 to the same private Unix socket as cx-remote. Dependencies are pinned and
@@ -287,7 +348,9 @@ Disconnect reports unknown outcome without inventing an exit code or retrying.
 MCP disconnect does not terminate work. Manual SSH output is excluded from
 recorded results. Records disappear when the bridge exits.
 
-## Interactive compute sessions (1.2.1)
+<a id="interactive-compute-sessions-121"></a>
+
+## 📅 Interactive Compute Sessions
 
 An explicitly requested cpu/gpu invocation creates a random rendezvous file in
 the SSH alias's configured shared directory (`interactive/`) before starting
@@ -313,7 +376,9 @@ outer function removes its rendezvous file on normal return; interrupted or
 disconnected sessions can leave stale files requiring manual cleanup.
 
 
-## Named Session Menu
+<a id="named-session-menu"></a>
+
+## 💬 Session Menu
 
 Managed interactive local sessions run under a host PTY supervisor; local mode
 reuses the saved-screen/input classes but never starts SSH. SSH mode keeps the
@@ -326,7 +391,185 @@ Names are native explicit titles plus per-CLI/UUID CX sidecars with explicit-nam
 precedence. Backend operations require exact CLI/UUID pairs. Deletion reuses the
 native Codex/reference checks and Claude deletion implementation, with conservative
 managed Claude writer leases and a deletion gate. No global active-selection file
-exists. Enter stages a native resume; a clean assistant exit and a fresh remote
-ownership check complete it. The original task is discarded on that handoff,
-while project/additional mounts and freshly generated SSH instructions are kept.
-Failed native exits or newly busy bridge state cancel switching without replay.
+exists. Enter preserves the current PTY/process in the menu's live-session map
+and immediately restores an existing assistant or starts native resume after a
+fresh remote-ownership check. The event loop drains all background PTYs, renders
+output to their own panes, resizes them and reaps their exits. Switching never
+kills an assistant or submits prompt input. Unknown native IDs use temporary
+live-only rows, never inferred history identities. Claude writer leases remain
+until the associated process exits. Menu deletion refuses saved running rows.
+The original task is discarded on new resume, while project/additional mounts
+and freshly generated SSH instructions are kept. Restored PTYs retain their
+existing launch context. CX exit cleans up every owned assistant, while failure
+to start a selected resume leaves saved processes and remote state available.
+
+
+`bin/cx_help.py` owns a read-only saved-screen shortcut overlay. Terminal and
+Sessions prefix paths open it independently of remote readiness and modal
+state; its input and paste handling never forward keys to a native PTY. Esc
+restores the underlying view and modes. Async native exits may change the
+underlying view, so help reattaches to the new owner rather than a dead PTY.
+All CX headers reserve the help hint; notices and history offsets use a
+physical footer without modifying the native saved screen.
+
+
+SSH MCP startup is validated separately from transport readiness. The host
+read-only mounts `container/cx-mcp-check.mjs` into an isolated container under
+the assistant UID/GID, with no credential/profile or bridge mounts and no
+network. The built-in-only probe reads the installed server, initializes MCP
+and lists tools; it never submits a command or invokes a status tool in normal
+preflight. Five-second/1-MiB output limits and 8-KiB stderr capture bound failures.
+The Docker build normalizes MCP code/dependency readability and directory
+traversal under root ownership without granting session-user writes. No
+credential or bridge-socket permissions are broadened.
+
+
+<a id="issue-workflow-runtime"></a>
+
+## 🤖 Issue Workflow Runtime
+
+The batch dispatcher holds a kernel file lock on the batch directory's
+consumer lock file. It owns the plan and launch reservations. Each child
+retains its workflow state and consumer lease. The deterministic scheduler
+uses the saved order, dependency and overlap edges, host load and measured
+usage to admit work up to the configured cap. Confirmed merges wake
+running siblings to refresh their bases and invalidate stale evidence. Batch coordinators persist exact-head requests. The scheduler
+serializes eligible requests in arrival order and holds a repository-scoped
+`flock` in the workflow home while rechecking evidence and submitting the
+merge. A durable owner record points to the last child's write intent so
+pending asynchronous merges remain exclusive after process death.
+
+`container/cx-workflow` owns private accepted briefs, isolated worktrees, a per-task ownership record, a single-consumer lease, native coordinator resume and fresh independent implementation conversations. Durable watcher spools feed bounded serialized actions without model polling. The GitHub backend binds coordinator merge authority to exact head, revision, full feedback/check generation and repository rules; remote writes have durable no-replay intents. Shared native credentials and shell access are inherited; roles are orchestration restrictions, not credential isolation. See [workflow controls and recovery](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows).
+
+Two runtime responsibilities sit outside native sandboxes. After a proven
+implementation (a default implementer's successful, uninterrupted result or a
+native worker's verified proof), the runtime commits what a writer left
+uncommitted: owned paths only in a batch, staged as raw bytes, with hooks and
+fsmonitor disabled and the repository's configured identity. The result record
+or batch proofs are saved before the commit so that ordinary recovery can retry
+a refused commit. Crash recovery stops only a
+workflow's own leftovers: processes carrying its marker, or related to the
+recorded launcher by ancestry, process group or session. Each is re-verified
+before it is signalled. Abandonment requires proof that the whole native
+generation is gone. See [the workflow guide](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows).
+
+<a id="workflow-session-ownership-and-host-handoff"></a>
+
+## 🤖 Workflow Ownership and Host Handoff
+
+The opt-in Codex native worker backend resumes the issue coordinator for an
+implementation dispatch turn. A workflow/action-specific PreToolUse declaration
+uses native invocation-only trust with explicit brief authorization; effective
+trust entries and native depth/concurrency limits are verified before launch.
+Its authenticated descendant callback consumes a separate fsynced spawn intent,
+without writing the consumer's state. The intent binds the exact arguments, or,
+for a message the OpenAI service returns encrypted, the exact remaining arguments
+and the ciphertext digest; CX cannot read that plaintext. Refusals are recorded as
+bounded check names, without tool input. A global history startup guard covers
+creation until the actual child UUID is claimed. Read-only native lineage and
+completed-turn headers bind completion beyond the saved coordinator boundary;
+child transcripts are not used. Checks and separate review remain in the original
+runtime. Unknown consumed spawns keep ownership and block automatic recovery.
+See [the preview contract](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#codex-native-worker-preview).
+
+The Claude 2.1.323 backend uses the same coordinator and finite native CLI action.
+Its native JSON control protocol supplies effective settings and the live hook
+listing, including policy and failure-blocking support, before the program sends
+its prompt. Each exact root Agent tool use triggers another audit; the native
+callback waits for that generation/tool-specific private receipt before consuming
+the one immutable spawn intent. Other Agent-matching handlers refuse rather than
+race argument rewrites; unrelated native hooks and policy remain intact. Callbacks
+publish separate atomic SessionStart/SubagentStart/SubagentStop records, leaving
+the consumer as the only workflow state writer. Native Stop observation alone
+cannot establish completion: the matching foreground Agent result and successful
+parent CLI action are required. No child transcript is loaded or child UUID
+invented. Unknown consumed intent blocks recovery without replay. Custom agent
+definitions and Skill activation remain unsupported. See
+[the Claude subset](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#claude-native-worker-preview).
+
+Optional Codex parent delivery uses an explicit owned local Unix endpoint and
+exact parent UUID, separate from native participant ownership. A bounded read-only
+observer uses paginated turn/item metadata; only native `codex queue` sends a
+1000-byte notice. Durable send intent precedes dispatch, and exact full-body first
+user input in a distinct completed turn establishes receipt. Unknown sends never
+replay. Selected context and alias/canonical socket metadata bind the target;
+neither a replacement history server nor newest-session discovery is allowed.
+The authoritative parent notice ledger is separate from bounded UI history/read
+state and the active workflow JSON. The program receiver waits without model
+polling/default expiry, but remains tied to its own CX process/container lifetime.
+Optional current-owner setup derives only the exact native caller UUID and selected
+home's existing default-daemon record/alias. Linux birth/boot/namespace, UID,
+selected package/executable, protected socket and Python stdlib peer checks precede
+RPC; stored bindings are rechecked without re-resolving a later caller. No native
+settings/package initialization or bootstrap occurs in production probes. Automatic
+app discovery and cross-container socket mapping remain outside
+this slice. See [parent setup and recovery](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#explicit-codex-parent-delivery).
+
+An optional finite Claude owner launch adds a temporary hooks-only overlay and
+private Python Unix broker. Kernel incoming peer credentials and nearest native
+ancestry bind callbacks to the selected native process/profile generation;
+clients authenticate the broker peer and socket identity. Native SessionStart
+provides the session UUID. The existing parent controls and notice ledger retain
+one durable attempt; exact Submit/Stop callbacks produce tagged submission or
+response observations, separate from Codex receipts. Expiry, missing callbacks
+and uncertain effects retain pending notices. Native same-process application
+code remains trusted; this mechanism is not a security sandbox or a claim of
+post-all-hooks final idle. See [the finite Claude contract](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#managed-claude-owner-delivery).
+
+The host launcher derives a workspace projection context from the selected data
+root and canonical workspace environment store. Assistants receive only that
+workspace's private `/cx-workflows` registry. Version 1 projections allow bounded
+task titles, role/status membership with exact native UUIDs and bounded summaries;
+brief bodies, transcripts and credentials stay outside this display registry.
+Both local and SSH supervisors read the same host registry without model calls.
+History utilities retain their network-disabled, credential-free mounts.
+
+Native history stores contain authoritative `cx-workflow-owned` records. A shared
+mutation gate serializes ownership publication with archive/delete operations.
+Codex native initialization publishes a conservative starting guard before spawn,
+then replaces it with the authoritative `thread.started` identity; Claude can
+preassign a supported explicit session UUID. Starting and uncertain records block
+mutation until reconciled. Waiting and paused contexts retain ownership. Display
+projections cannot authorize mutation or establish liveness.
+
+Claude subagent membership uses a separate `kind: "claude-subagent"` record with
+`id: null`, a bounded native `nativeId`, `parentSession` coordinator UUID,
+`parentToolUseId` and implementation `actionId`. The consumer-side membership
+helper requires that existing coordinator and active action, rejects rebinding
+either the native identity or the tool invocation, and preserves an observed
+member's status on repeated observations. Callers still have to authenticate
+native events and establish completion; membership alone proves neither. The
+display writer and host reader validate the parent association and allowlist
+these fields without native payloads. Sessions shows the agent and parent in
+workflow details; only actual conversation UUIDs enter ordinary history groups,
+resume and archive/delete operations. Even a UUID-shaped agent ID remains typed
+display metadata. Parent history ownership covers its subagent artifacts. This
+registry is used by the guarded foreground Claude dispatcher.
+
+A narrow launcher-owned Unix socket accepts only an already-persisted authorized
+ready workflow UUID. The host resolves it within the mapped store and starts an
+independent workflow container using the original launcher-built mounts, selected
+profile, resource limits and environment. Agents receive no Docker socket. A
+private registry binds controls to a random instance label and exact container;
+status does not create a consumer. The service retains its PID namespace after a
+consumer stops, allowing explicit recovery without interpreting another
+container's PIDs. Explicit reconciled recovery can restart the same stopped service container;
+its new boot stays idle and invalidates former PID identities before recovery.
+Missing service containers require inspection, rather than automatic replacement. The service never deletes worktrees as cancellation cleanup.
+
+Workflow containers enter through the selected-profile adapter service mode.
+Provider API keys are cleared from the orchestrator environment. Each native
+action enters the adapter again, loading only its selected native profile's auth;
+Claude keys are scoped to that native action. Native workflow mode preserves the
+accepted sandbox/permission policy and Codex profile developer instructions.
+Claude actions receive managed guidance and serialized SSH/MCP registration
+without creating a foreground browser overlay inside the worker's worktree.
+
+Codex workflow actions reconstruct the managed `cx_ssh` MCP registration from
+the inherited bridge socket and opt-out flag. Before adding that fixed config,
+the native app-server `config/read` interface checks parsed effective config and
+layers for reserved-name collisions. This makes no model or remote MCP call and
+does not rewrite config. Unsupported config inspection fails with an explicit
+rebuild/opt-out diagnostic. Native profile developer instructions remain in place;
+bounded SSH execution and unknown-outcome guidance enters the focused workflow
+prompt through the launcher environment.

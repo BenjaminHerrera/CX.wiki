@@ -1,60 +1,82 @@
 <!-- Generated from docs/README.md; edit the repository source. -->
 
-# CX User Handbook
+<a id="cx-user-handbook"></a>
 
-Start with [Getting Started](https://github.com/BenjaminHerrera/CX/wiki/Getting-Started) if this is your first CX session.
-The same guides are published in the [GitHub Wiki](https://github.com/BenjaminHerrera/CX/wiki).
-Repository Markdown is the source of truth and is included in both distribution editions.
+# 📚 CX User Handbook
 
-## Set Up and Use CX
+New to CX? Start with [Getting Started](https://github.com/BenjaminHerrera/CX/wiki/Getting-Started). The same guides are
+in the [GitHub Wiki](https://github.com/BenjaminHerrera/CX/wiki) and in every
+release.
 
-| Guide | What you will learn |
+<a id="set-up-and-use-cx"></a>
+
+## 🚀 Set Up and Use CX
+
+| Guide | What it covers |
 |---|---|
-| [Getting Started](https://github.com/BenjaminHerrera/CX/wiki/Getting-Started) | Check prerequisites, install, choose Codex or Claude, sign in and open a project |
-| [Installation](https://github.com/BenjaminHerrera/CX/wiki/Installation) | Custom prefixes, portable bundles, Docker/FUSE prerequisites and removal |
-| [Accounts and History Reference](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History) | Subscription/API-key profiles, authentication, shared storage and native ownership limits |
-| [Sessions](https://github.com/BenjaminHerrera/CX/wiki/Sessions) | Open the menu, search, rename, delete and complete a queued switch |
-| [Workspaces and Environments](https://github.com/BenjaminHerrera/CX/wiki/Workspaces-and-Environments) | Host/container paths, extra files, filtering and persistent development tools |
-| [SSH and Remote Files](https://github.com/BenjaminHerrera/CX/wiki/SSH-and-Remote-Files) | Connect through an alias, hand off authentication, use commands and mount server files |
-| [Slurm Setup](https://github.com/BenjaminHerrera/CX/wiki/Slurm-Setup) | Choose shared paths per alias and use existing CPU/GPU allocation functions |
-| [Import Native Sessions](https://github.com/BenjaminHerrera/CX/wiki/Import-Native-Sessions) | Copy ordinary CLI histories, preview changes and handle conflicts or missing rollouts |
-| [Upgrade and Back Up](https://github.com/BenjaminHerrera/CX/wiki/Upgrade-and-Back-Up) | Adopt the merged main branch, rebuild images and preserve private data |
-| [Troubleshooting](https://github.com/BenjaminHerrera/CX/wiki/Troubleshooting) | Diagnose startup, menu, terminal, mount and allocation problems |
-| [Command and Configuration Reference](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference) | Complete options, settings, paths and remote-tool contracts |
+| [Getting Started](https://github.com/BenjaminHerrera/CX/wiki/Getting-Started) | Install, sign in and open your first project |
+| [Installation](https://github.com/BenjaminHerrera/CX/wiki/Installation) | Releases, portable bundles, other drives, build options and removal |
+| [Upgrade and Back Up](https://github.com/BenjaminHerrera/CX/wiki/Upgrade-and-Back-Up) | Upgrade, back up your data and roll back |
+| [Sessions](https://github.com/BenjaminHerrera/CX/wiki/Sessions) | Find, resume, rename, archive and switch between conversations |
+| [Accounts and History](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History) | Logins, API keys, shared conversations and GitHub access |
+| [Workspaces and Environments](https://github.com/BenjaminHerrera/CX/wiki/Workspaces-and-Environments) | Share files, hide paths and keep development tools |
+| [Import Native Sessions](https://github.com/BenjaminHerrera/CX/wiki/Import-Native-Sessions) | Copy conversations from your normal Codex or Claude installation |
 
-## Understand the Data Model
+<a id="work-with-servers-and-github"></a>
 
-- **Account:** a named Codex or Claude profile with private credentials/settings.
-- **Session:** a conversation, shared among accounts of its original CLI.
-- **Workspace:** a local project mounted at `/workspace/main`, with optional extras and remote view.
-- **SSH shell:** a separate stateful remote terminal; the assistant still runs locally in Docker.
-- **Environment:** a persistent named development environment associated with the local project's path.
+## 🌐 Work with Servers and GitHub
 
-CX does not translate histories between CLIs, bypass native account restrictions,
-or make remote commands read-only when a file mount is read-only. See the
-[access model](https://github.com/BenjaminHerrera/CX/wiki/Architecture#access-boundaries).
-
-## Contribute or Maintain
-
-| Guide | Purpose |
+| Guide | What it covers |
 |---|---|
-| [Contributing](https://github.com/BenjaminHerrera/CX/wiki/Contributing) | Issues, branches from main, PR review and project policies |
-| [Development](https://github.com/BenjaminHerrera/CX/wiki/Development) | Component map, local setup and appropriate checks |
-| [Architecture](https://github.com/BenjaminHerrera/CX/wiki/Architecture) | Persistence, terminal supervision and access boundaries |
-| [Maintenance](https://github.com/BenjaminHerrera/CX/wiki/Maintenance) | Native/runtime verification and packaging |
-| [GitHub Maintenance](https://github.com/BenjaminHerrera/CX/wiki/GitHub-Maintenance) | Wiki publication, issue triage, repository settings and releases |
-| [V2 Integration History](https://github.com/BenjaminHerrera/CX/wiki/V2-Integration-History) | Completed integration scope and links to its merged PRs |
-| [Support](https://github.com/BenjaminHerrera/CX/wiki/Support) | Report a reproducible problem with redacted output |
-| [Security](https://github.com/BenjaminHerrera/CX/wiki/Security) | Report vulnerabilities privately |
-| [Code of Conduct](https://github.com/BenjaminHerrera/CX/wiki/Code-of-Conduct) | Community expectations |
+| [Issue Workflows](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows) | Hand over GitHub issues and get back reviewed, merged pull requests |
+| [Watch for Changes](https://github.com/BenjaminHerrera/CX/wiki/Watch-for-Changes) | Wait for CI, reviews, commands or files |
+| [SSH and Remote Files](https://github.com/BenjaminHerrera/CX/wiki/SSH-and-Remote-Files) | Work on a server and browse its files |
+| [Slurm Setup](https://github.com/BenjaminHerrera/CX/wiki/Slurm-Setup) | Use CPU and GPU allocations |
 
-## Validation and Versions
+<a id="look-things-up"></a>
 
-The multi-CLI and menu integration is merged into `main`; `v2` is no longer
-the implementation base. This did not change `VERSION`, currently `1.2.1`.
-Use [Upgrade and Back Up](https://github.com/BenjaminHerrera/CX/wiki/Upgrade-and-Back-Up) for the current source workflow.
+## 💡 Look Things Up
 
-[CX-2 validation](https://github.com/BenjaminHerrera/CX/wiki/CX2-Validation) and [CX-7 validation](https://github.com/BenjaminHerrera/CX/wiki/CX7-Validation)
-record implementation-time evidence and remaining live checks. A merged PR
-does not turn a skipped provider, Windows Terminal, Docker or scheduler test
-into a verified result. [Changelog](https://github.com/BenjaminHerrera/CX/blob/b85a0515dd7f4c8bec80c9af6ca2ea75855894c2/CHANGELOG.md) records user-visible changes.
+| Guide | What it covers |
+|---|---|
+| [Command and Configuration Reference](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference) | Every command, option, setting and path |
+| [Issue Workflow Reference](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflow-Reference) | Brief format, limits, states and recovery rules |
+| [Troubleshooting](https://github.com/BenjaminHerrera/CX/wiki/Troubleshooting) | Fix startup, menu, terminal, mount and allocation problems |
+| [Changelog](https://github.com/BenjaminHerrera/CX/blob/main/CHANGELOG.md) | What changed in each version |
+
+<a id="understand-the-data-model"></a>
+
+## 🧱 Terms You Will See
+
+- **Account:** a named Codex or Claude login with its own settings.
+- **Session:** a conversation. Accounts of the same assistant share them.
+- **Workspace:** your project at `/workspace/main`, plus anything else you share.
+- **Environment:** development tools that stay installed for a project.
+- **SSH shell:** a terminal on your server. The assistant still runs on your computer.
+- **Workflow:** a run that takes a GitHub issue to a merged pull request.
+
+CX does not convert conversations between Codex and Claude, and it does not lift
+the limits of your accounts. Read the
+[access model](https://github.com/BenjaminHerrera/CX/wiki/Architecture#access-boundaries) to see what the assistant can
+reach.
+
+<a id="contribute-or-maintain"></a>
+
+## 🤝 Contribute or Maintain
+
+| Guide | What it covers |
+|---|---|
+| [Contributing](https://github.com/BenjaminHerrera/CX/wiki/Contributing) | Report problems and propose changes |
+| [Development](https://github.com/BenjaminHerrera/CX/wiki/Development) | Local setup, components and checks |
+| [Architecture](https://github.com/BenjaminHerrera/CX/wiki/Architecture) | How CX is built and where its boundaries are |
+| [Maintenance](https://github.com/BenjaminHerrera/CX/wiki/Maintenance) | Verification and packaging |
+| [GitHub Maintenance](https://github.com/BenjaminHerrera/CX/wiki/GitHub-Maintenance) | Releases, wiki, triage and repository settings |
+| [Support](https://github.com/BenjaminHerrera/CX/wiki/Support) · [Security](https://github.com/BenjaminHerrera/CX/wiki/Security) · [Code of Conduct](https://github.com/BenjaminHerrera/CX/wiki/Code-of-Conduct) | Project policies |
+
+<a id="validation-and-versions"></a>
+
+## 📜 Validation Records
+
+These [records](https://github.com/BenjaminHerrera/CX/wiki/Validation-Records) describe what was tested when a feature was built.
+They are not kept up to date. Current checks are in [Maintenance](https://github.com/BenjaminHerrera/CX/wiki/Maintenance),
+and each release lists its own results and limits.

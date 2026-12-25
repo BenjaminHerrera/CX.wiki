@@ -1,698 +1,877 @@
 <!-- Generated from docs/USAGE.md; edit the repository source. -->
 
-# Command and Configuration Reference
+<a id="command-and-configuration-reference"></a>
 
-[Handbook home](https://github.com/BenjaminHerrera/CX/wiki/Home) · [Getting Started](https://github.com/BenjaminHerrera/CX/wiki/Getting-Started) · [Sessions](https://github.com/BenjaminHerrera/CX/wiki/Sessions) · [SSH walkthrough](https://github.com/BenjaminHerrera/CX/wiki/SSH-and-Remote-Files)
+# 📚 Command and Configuration Reference
 
-Use the handbook for task-oriented walkthroughs. This page retains the full
-command, configuration and remote-tool reference.
+[Handbook home](https://github.com/BenjaminHerrera/CX/wiki/Home) · [Getting Started](https://github.com/BenjaminHerrera/CX/wiki/Getting-Started) · [Troubleshooting](https://github.com/BenjaminHerrera/CX/wiki/Troubleshooting)
 
-Examples below use an installed `cx`. For portable use, replace it with the
-absolute path to the bundle's `cx` file. Paths containing spaces are supported;
-quote them. Paths used in Docker mounts cannot contain commas.
+This page lists every command, option, setting and path. For step-by-step
+instructions, use the [guides](https://github.com/BenjaminHerrera/CX/wiki/Home).
 
-## Accounts and CLI Selection
+| Look up | Section |
+|---|---|
+| A command | [Commands](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#commands) |
+| Launch options | [Start a Session](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#start-a-session) |
+| Shortcuts | [Keyboard Shortcuts](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#keyboard-shortcuts) |
+| Sharing and hiding files | [Workspace](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#workspace-directory-layout) |
+| Development tools and caches | [Environments](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#choose-persistent-development-environments) |
+| Servers, remote tools and Slurm | [SSH](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#work-through-ssh) |
+| `cx workflows` and `cx-workflow` | [Issue Workflows](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#issue-workflows) |
+| `cx-watch` | [Watch for Changes](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#watch-for-changes) |
+| Environment variables, limits and paths | [Settings](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#settings) |
 
-Create a fresh account with `cx accounts add --agent codex --account personal
---auth subscription`, then explicitly log in with `cx --agent codex --account
-personal --login`. Use `--agent claude` for Claude Code. Interactive launches
-show a CLI/account picker; scripts require a complete pair or a saved
-`cx accounts default --agent codex --account personal` selection. Native
-`--profile` is unchanged and wrapper parsing stops at `--`.
+**Conventions:** `CLI` stands for `codex` or `claude`. Square brackets mark
+optional parts. With a portable bundle, use the path of its `cx` file instead of
+`cx`. Quote paths that contain spaces. A path that CX mounts into the container
+cannot contain a comma.
 
-Remove a local profile with `cx accounts remove NAME`. If both CLIs have that
-name, add `--agent codex` or `--agent claude`. Close its sessions first. Shared
-history is preserved; see [account removal](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#remove-an-account).
+<a id="commands"></a>
 
-Delete a shared conversation with `cx sessions remove SESSION_ID`, optionally
-adding `--agent codex` or `--agent claude` to disambiguate. Use a full UUID and
-stop sessions for that CLI first. This permanently removes the conversation
-from all accounts sharing its history; see [session removal](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#remove-a-session).
+## 💻 Commands
 
-[Accounts and shared history](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History) describes API-key authentication,
-private mounts, native resume, Claude project settings/MCP, and migration.
-To copy existing native conversations, preview with
-`node scripts/import-sessions.mjs --dry-run`, then run without `--dry-run`.
-See [native session import](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#import-existing-native-sessions) for
-Node requirements, portable paths, conflict handling and SQLite limitations.
-Existing native homes are untouched. Explicit `CX_CODEX_HOME` retains legacy
-Codex operation outside managed history sharing. Rebuild the image after upgrade.
+Run these on your computer, outside CX.
 
-## Named Session Menu
+| Command | Effect |
+|---|---|
+| `cx [DIR] [options]` | [Open a project](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#start-a-session). `DIR` defaults to the current directory |
+| `cx [DIR] exec "TASK"` | [Run one task](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#run-one-task) and exit |
+| `cx --shell [options]` | [Open a shell](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#open-a-shell) in the container instead of an assistant |
+| `cx --login`, `--auth-status`, `--logout` | [Sign in or out](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#authentication) |
+| `cx accounts list`, `add`, `default`, `remove` | [Manage accounts](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#accounts-and-cli-selection) |
+| `cx sessions select [DIR]` | [Open Sessions](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#named-session-menu) |
+| `cx sessions remove ID [--agent CLI]` | [Delete a conversation](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#remove-a-session) |
+| `cx workflows ...` | [Run and control issue workflows](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#issue-workflows) |
+| `cx env which`, `adopt` | [Show or change a project's environment store](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#environment-stores) |
+| `cx cache path`, `clear` | [Show or empty the package cache](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#share-package-downloads) |
+| `cx test_connection` | [Test both providers](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#test-both-provider-connections) |
+| `cx --setup-slurm ALIAS --shared-dir DIR` | [Set up Slurm for a server](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#interactive-cpu-and-gpu-sessions) |
+| `cx --build` | Build the image and reuse cached layers |
+| `cx --rebuild` | Build every layer again |
+| `cx --doctor` | [Check the installation](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#check-the-installation) |
+| `cx --version` | Show the version of CX |
+| `cx --help` | Show the built-in help |
 
-Press **Ctrl-] s** while CX owns an interactive local or SSH terminal, or launch
-`cx sessions select /path/to/project`. Bare managed `resume` / `--resume` also
-opens Sessions. The menu has its own saved screen and a blue header; SSH keeps
-its green header. Python 3.11+ is required on the host for interactive managed
-sessions. Legacy `CX_CODEX_HOME` keeps native behavior and has no CX session menu.
+Run these inside a CX session or `cx --shell`:
 
-The blue banner says only `Sessions`. The current assistant and account are
-labeled below the title, separately from filters and shortcuts. Local assistant
-banners advertise Sessions instead of an unavailable SSH screen.
+| Command | Effect |
+|---|---|
+| `cx-env` | [Select and run development environments](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#choose-persistent-development-environments) |
+| `cx-remote` | [Run commands on the server](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#remote-commands) in SSH mode |
+| `cx-watch` | [Wait for CI, reviews, commands or files](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#watch-for-changes) |
+| `cx-workflow` | [Run issue workflows](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#commands-inside-a-session) from a conversation |
+| `gh` | [GitHub CLI](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#github-cli-access). Needs a token file |
 
-The layout follows Codex's resume picker: a title, search field, filter controls,
-spaced session records, relative update times and a position indicator. The
-selected row has a cyan `›` cursor; `*` marks the active conversation separately.
-Press `/` to search names, projects, CLIs or IDs. While searching, letters edit
-the query; Enter resumes, Esc finishes editing and Ctrl-U clears it. Use Tab to
-focus CLI/status/sort controls and Left/Right to change their values. Active
-(non-archived) sessions are shown initially. Ctrl-O toggles comfortable/dense rows.
-Internal Codex subagent/reviewer threads are hidden by source metadata, not by
-name. F2 explicitly shows/hides them; no histories are deleted by filtering.
+The installer has its own [options](https://github.com/BenjaminHerrera/CX/wiki/Installation#installer-options), and so does the
+[import script](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#import-existing-native-sessions).
 
-Use Up/Down, Page Up/Down or the mouse wheel to move the highlighted row.
-The `*` marker identifies a known active session; the cursor does not activate it.
-Press Enter to resume, `r` to rename (Ctrl-U clears, Enter saves, Esc cancels),
-`d` or Delete to confirm removal (`y` confirms, `n`/Esc cancels), `f` to refresh,
-and Esc/`q` to return. Duplicate names remain separate CLI/UUID rows.
+<a id="start-a-session"></a>
 
-Enter queues a handoff while an assistant is running. Exit that assistant cleanly
-with its native `/exit` or Ctrl-D at an empty prompt. CX then launches native
-resume with the selected row's CLI/UUID and current guidance; no text is injected
-into the old draft and its initial task is never replayed. Opening the menu and
-pressing `q` cancels a queued handoff. A failed native exit cancels it too. When
-switching CLIs, choose a configured account from the menu. The real CLI still
-checks credentials and conversation ownership. Failed resume stays visible on
-its saved screen; reopen Sessions to choose another row, or Ctrl-] q to exit CX.
-
-Switching is gated during authentication, manual SSH focus and unfinished remote
-commands. Return to assistant focus with Ctrl-] c first. An idle ready interactive
-allocation can survive a switch: the original SSH connection, cwd, bridge IDs,
-mounts and allocation remain intact. Live commands are checked again at handoff;
-unknown commands are never replayed. The assistant must exit cleanly before a
-switch; CX cannot infer that a native model/tool turn is idle from terminal text.
-
-The shortcut is not installed for exec/print or redirected commands and is not
-interpreted inside bracketed paste. Menu input never goes to the previous PTY.
-Cancel restores that PTY's saved screen, scroll position, draft, colors and modes.
-Shift-drag selects text; the existing Ctrl-] m wheel/selection toggle remains.
-Real Windows Terminal/WSL and live SSH switching still need manual validation.
-
-See [session names and safety](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#session-names-and-menu-safety) for
-persistence, native discovery and deletion gates.
-
-## Start a session
+## 🚀 Start a Session
 
 ```bash
 cx /path/to/project
-cd /path/to/project
 cx .
-cx --agent codex --account personal . exec "Explain the test failures"
-printf '%s\n' 'Summarize this repository' | cx --agent codex --account personal . exec -
+cx --agent codex --account personal . --model YOUR_MODEL
 ```
 
-The optional first directory selects the local project. cx handles its own
-commands, `--add-dir`, `--add-file`, and SSH options; other arguments pass to
-the selected CLI. Use an explicit project directory if a native argument could also name
-an existing directory. Paths in prompts and other Codex arguments are not
-translated automatically: use the appropriate `/workspace/main`,
-`/workspace/cx-external`, or `/workspace/remote` container path.
+| Option | Effect |
+|---|---|
+| `--agent CLI` | Choose Codex or Claude |
+| `--account NAME` | Choose the [account](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#selection-and-automation) |
+| `--add-dir DIR` | [Share another directory](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#extra-directories). Repeatable |
+| `--add-file FILE` | [Share one file](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#add-individual-files). Repeatable |
+| `--ssh ALIAS` | [Connect to a server](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#work-through-ssh) |
+| `--remote-dir DIR` | Start directory on the server. Needs `--ssh` |
+| `--ssh-mount`, `--ssh-mount=ro`, `--ssh-mount=rw` | [Browse server files](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#browse-remote-files-inside-the-container), read-only by default. Needs `--ssh` and an absolute `--remote-dir` |
+| `--no-ssh-mcp` | Do not register the [SSH tools](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#ssh-mcp-tools). Needs `--ssh` |
+| `--claude-parent-runtime SECONDS` | Let a Claude session receive [workflow notices](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#managed-claude-owner-delivery) for 60 to 604800 seconds. Interactive Claude accounts only |
 
-Docker gets a terminal only when stdin and stdout are terminals. Redirected
-`exec` commands work without `-t`. The container's exit status is returned to
-your shell. Container files outside the mounts and persistent environment store
-are discarded when the process exits.
+- **The project directory comes first.** Only `--agent` and `--account` can stand
+  before it. Always give it, for example as `.`, if the next argument could also be
+  the name of a directory.
+- **Use each option once,** except for `--add-dir` and `--add-file`.
+- **Paths:** a session starts in `/workspace`, and your project is in
+  [`/workspace/main`](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#workspace-directory-layout). CX does not translate paths in
+  prompts or CLI options, so write them as the container sees them.
 
-## Workspace directory layout
+The container is the boundary for the assistant. Inside it, Codex runs with
+`--sandbox danger-full-access` and Claude with `--dangerously-skip-permissions`.
+Read the [access model](https://github.com/BenjaminHerrera/CX/wiki/Architecture#access-boundaries) to see what this allows.
 
-Both CLI sessions and `cx --shell` start at `/workspace`:
+### Pass Options to the CLI
 
-```text
-/workspace/
-├── main/          # the local directory selected by cx
-├── cx-external/   # extra local directories and files
-└── remote/        # optional SSHFS view from --ssh-mount
-```
-
-For `cx ~/projects/app`, the contents of `~/projects/app` appear directly
-inside `/workspace/main`. These are container mount locations; cx does not
-create these three folders inside your local project. `ls -al` at startup
-shows all three. `cx-external` and `remote` remain empty when unused.
-
-Use `cd main` for local project commands, `cd cx-external/NAME` for an added
-directory, or `cd remote` to browse a mounted SSH project. The `/workspace`
-parent and unused placeholders are read-only; create project files in the
-mounted directories. Remote command execution continues to use server paths.
-For Codex, `cx ... exec` automatically adds `--skip-git-repo-check`, because the browser
-parent is above the selected project repository.
-
-After upgrading, rebuild the image to create this layout. Update scripts that
-previously used `/workspace/FILE`, `/cx-external/NAME`, or `/remote/FILE` to
-`/workspace/main/FILE`, `/workspace/cx-external/NAME`, or
-`/workspace/remote/FILE`, respectively. Host paths and CLI directory arguments
-are unchanged.
-
-## Extra directories
+CX passes every option that is not in the table to Codex or Claude, for example
+`--model`, `--sandbox` or Codex's `--profile`. Use `--` if an option has the same
+name as one of CX:
 
 ```bash
-cx /projects/app --add-dir ../shared --add-dir /datasets/current
-cd /projects/app
+cx --agent claude --account work . -- --agent reviewer
+```
+
+CX removes the first `--` and does not read anything after it. To give the CLI a
+`--` of its own, write `-- --`.
+
+With Codex, `-c`, `--enable`, `--disable` and `--search` apply to one run, and
+Codex then runs in its embedded mode. Put lasting preferences in the
+[account's settings](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#configuration-files).
+
+### Run One Task
+
+```bash
+cx --agent codex --account personal . exec "Explain the test failures"
+printf '%s\n' 'Summarize this repository' | cx --agent claude --account work . exec -
+cx --agent claude --account work . exec --resume SESSION_ID "Continue"
+```
+
+`exec` runs the task without a menu. For Claude, CX translates it to `--print`.
+`exec -` reads the task from standard input. In a script, give `--agent` and
+`--account` or save a [default account](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#selection-and-automation).
+
+You can redirect input and output, and CX returns the exit status of the CLI. For
+Codex, CX adds `--skip-git-repo-check`, because `/workspace` itself is not a Git
+repository.
+
+### Open a Shell
+
+```bash
+cd /path/to/project
 cx --shell --add-dir ../shared
 ```
 
-Relative paths resolve from the primary workspace. A subdirectory of that
-workspace stays at `/workspace/main/subdirectory`. An external directory
-becomes `/workspace/cx-external/BASENAME`; name collisions get `-2`, `-3`, etc.
-These mounts are writable and changes affect the host immediately. `--add-dir` cannot expose
-`/`, an ancestor of the workspace, or the credential directory and its
-ancestors/children.
+`cx --shell` opens Bash with the current directory as the project. It accepts only
+`--add-dir` and `--add-file`. Your [environments](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#choose-persistent-development-environments)
+are available. Accounts, the GitHub token and assistant instructions are not.
+Type `exit` to leave.
 
-`cx --shell` uses the current directory as its workspace and accepts
-`--add-dir` and `--add-file` options. It starts Bash after environment setup.
-`exit` leaves it.
-The shell shares project and environment mounts and uses an empty persistent
-home without managed account credentials. Explicit legacy mode keeps its home
-mount. It does not run an assistant or load assistant instructions.
+### What Stays After a Session
 
-## Add individual files
+CX keeps changes in shared directories, environments, accounts and conversations.
+Everything else in the container is deleted when it exits, including `/tmp` and
+the home directory `/home/codex`.
 
-Use repeatable `--add-file FILE` options to share existing regular local files
-read/write without exposing the rest of their parent directory:
+<a id="accounts-and-cli-selection"></a>
+
+<a id="accounts"></a>
+
+## 👤 Accounts
+
+| Command | Effect |
+|---|---|
+| `cx accounts list [--agent CLI]` | List accounts and their login types |
+| `cx accounts add --agent CLI --account NAME --auth subscription\|api-key` | Create an account |
+| `cx accounts default --agent CLI --account NAME` | Set the account for scripts |
+| `cx accounts remove NAME [--agent CLI]` | Delete an account. Conversations stay |
+| `cx --agent CLI --account NAME --login` | Sign in |
+| `cx --agent CLI --account NAME --auth-status` | Show the login state |
+| `cx --agent CLI --account NAME --logout` | Sign out |
+
+[Accounts and Shared History](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History) covers API keys, scripts, GitHub access
+and storage.
+
+<a id="named-session-menu"></a>
+
+<a id="sessions"></a>
+
+## 💬 Sessions
+
+`cx DIR`, `cx sessions select [DIR]`, Codex `resume` and Claude `--resume` open the
+Sessions menu. CX skips it for `exec`, a prompt, a session ID, `--last`,
+`--continue` and CLI options that the menu does not handle, for redirected input or
+output, and with `CX_CODEX_HOME`. The menu needs Python 3.11+ on your computer.
+
+`cx sessions select` accepts the same options as `cx`. See [Sessions](https://github.com/BenjaminHerrera/CX/wiki/Sessions)
+for searching, switching, archiving and workflow groups.
+
+### Keyboard Shortcuts
+
+Press **Ctrl-]**, let go, then press the second key. These work in every
+interactive session with an account. **r** and **c** are for SSH mode.
+
+| Shortcut | Effect |
+|---|---|
+| **Ctrl-] ?** | Open the help. **Esc** closes it and restores the screen |
+| **Ctrl-] s** | Open Sessions |
+| **Ctrl-] r** | Show the SSH terminal. If the connection was lost, connect again |
+| **Ctrl-] c** | Return to the assistant, or start it at a remote Bash prompt |
+| **Ctrl-] b** | Return from the scrolled-back output to the live screen |
+| **Ctrl-] m** | Turn mouse wheel capture on or off |
+| **Ctrl-] q** | Exit CX and stop all its assistants |
+| **Ctrl-] Ctrl-]** | Send Ctrl-] to the program |
+
+Inside Sessions:
+
+| Key | Effect |
+|---|---|
+| Up, Down, Page Up, Page Down, mouse wheel | Move the selection |
+| **Enter** | Resume, or return to a running assistant. Restores an archived conversation first |
+| **n** | Start a new conversation |
+| **/** | Search names, projects, CLIs and IDs. **Ctrl-U** clears the search |
+| **Tab**, then Left or Right | Select and change the CLI, Status, Sort and Workflows filters |
+| **a**, **u** | Archive, or restore without starting |
+| **r** | Rename. **Enter** saves, **Esc** cancels, **Ctrl-U** clears |
+| **d** or Delete | Delete. **y** confirms, **n** or **Esc** cancels |
+| **f** | Refresh the list |
+| **Ctrl-O** | Switch between compact and detailed rows |
+| **F2** | Show or hide internal Codex threads |
+| **Space**, **+**, **-** | Open or close a [workflow group](https://github.com/BenjaminHerrera/CX/wiki/Sessions#workflow-groups) |
+| **Esc** or **q** | Close the menu |
+
+CX ignores shortcuts inside pasted text. In `exec` runs and redirected commands
+there are none.
+
+<a id="separate-screens-and-session-bar"></a>
+
+### Screens, Scrolling and Copying
+
+- **Each program has its own screen.** The bar at the top is green for SSH and
+  blue for the assistant and Sessions. Output from a hidden screen appears when
+  you return to it.
+- **The wheel scrolls.** Programs that use the mouse get the wheel events. For
+  others, CX shows its saved output, up to 2,000 lines per screen. `HISTORY`
+  appears while you look at older lines. Type, or press **Ctrl-] b**, to return.
+- **To copy text,** hold **Shift** while you drag, or turn off wheel capture with
+  **Ctrl-] m**. Then use your terminal's copy shortcut, such as **Ctrl+Shift+C** in
+  Windows Terminal.
+- **Clicks and drags** do not reach the program. Use the keyboard.
+- **Colors and text styles** are kept. Images in the terminal are not supported.
+
+<a id="workspace-directory-layout"></a>
+
+<a id="workspace"></a>
+
+## 📁 Workspace
+
+```text
+/workspace/
+├── main/          your project
+├── cx-external/   other directories and files you shared
+└── remote/        server files, if you use --ssh-mount
+```
+
+CX does not create these directories in your project. Unused ones are empty, and
+`/workspace` itself is read-only. Changes in `main/` and `cx-external/` affect your
+files directly. [Workspaces and Environments](https://github.com/BenjaminHerrera/CX/wiki/Workspaces-and-Environments) explains how to use
+them.
+
+You cannot use or share `/`, your whole home directory, the CX data directory, or
+your `~/.codex` and `~/.claude` directories. Keep a portable bundle outside the
+project.
+
+<a id="extra-directories"></a>
+
+### Share Another Directory
+
+```bash
+cx /projects/app --add-dir ../shared --add-dir /datasets/current
+```
+
+- A relative path starts at the project, not at your current directory.
+- The directory appears as `/workspace/cx-external/NAME` and is writable. If the
+  name is taken, CX adds `-2`, `-3` and so on.
+- Characters other than letters, digits, `.`, `_` and `-` become `_` in the name.
+- A directory inside the project stays at its place in `/workspace/main`.
+- A directory that contains the project is refused.
+
+<a id="add-individual-files"></a>
+
+### Share One File
 
 ```bash
 cx ~/projects/app --add-file ~/notes.md --add-file ../settings.json
-cx ~/projects/app --add-file=/path/to/report.txt
-cd ~/projects/app
-cx --shell --add-file ~/notes.md
 ```
 
-Relative paths resolve from the selected local project, just like `--add-dir`.
-Files outside the project appear at `/workspace/cx-external/FILENAME`, with
-spaces and other unsupported filename characters replaced by underscores.
-File and directory name collisions share the same `-2`, `-3`, etc. suffixes.
-Repeated references to the same canonical file are mounted once. Symbolic
-links resolve to their target file, including its target filename. Files
-already inside the project remain at `/workspace/main/...`; their existing
-`.codexignore` masks are retained.
+The same rules for paths and names apply. In addition:
 
-The source must already exist and be a readable, writable regular file.
-Create a new file on the host first if necessary. Missing files, directories,
-special files, and files in the Codex credential directory (including through
-symlinks) are rejected. Docker mount paths cannot contain commas.
+- The file has to exist, and you need permission to read and write it.
+- A symlink is replaced by the file it points to, with that file's name.
+- **Change the file in place.** Programs that save by replacing or deleting the
+  file fail with a "busy" error. Share its directory with `--add-dir` instead.
+- If a program outside CX replaces the file, restart CX to see the new one.
+- `--add-file` is for files on your computer, also in SSH mode.
 
-Edits affect the host file immediately. Because an individual file is a Docker
-bind mount, edit its contents **in place**. Tools that save by renaming a
-replacement over the mounted file, or that delete it, can fail with a busy
-mountpoint error. If that happens, write the new contents into the existing
-file instead. To support ordinary rename-based saves or creating sibling files,
-share the containing directory with `--add-dir` instead. Replacing the host
-file by rename during a running session can leave the mount attached to the
-old file; restart cx to pick up the replacement.
+<a id="hide-specific-project-paths"></a>
 
-Standalone external file mounts are explicit grants: `.codexignore` overlays
-from other directory mounts do not mask these additional file aliases.
-`--add-file` always refers to a local host file, including during SSH sessions;
-remote files remain accessible through the optional remote mount or
-`cx-remote exec`.
+### Hide Paths From the Assistant
 
-## Hide specific project paths
-
-Create a `.codexignore` in the primary or added directory:
+Create a `.codexignore` file in the project, or in a directory outside the project
+that you add with `--add-dir`:
 
 ```text
-# Literal paths relative to this directory
+# One path per line, relative to this directory
 .env
 secrets
 build/private-report.txt
 ```
 
-Each existing file is overlaid with an empty read-only bind mount. Each
-existing directory is overlaid with an empty read-only tmpfs. The ignore file
-itself is also hidden. Filenames remain visible. This is a mount overlay list,
-not `.gitignore`: it has no globs, negations, or recursive matching. Blank
-lines and lines starting with `#` are ignored; spaces in paths are significant.
-Paths containing `..` segments or leading `/` are rejected.
+Files and directories on the list appear empty and read-only. Their names stay
+visible. The `.codexignore` file itself is hidden as well.
 
-Use direct, ordinary files and directories for these entries. Symbolic links,
-hard links, alternate mounts, or a separately added directory can provide
-other paths to the same data. Missing entries are not mounted; files created
-at those paths during the session will be visible. Prefer keeping secrets
-outside shared directories. See [the access model](https://github.com/BenjaminHerrera/CX/wiki/Architecture).
+- These are exact paths. Patterns such as `*.env` or `!keep` do not work.
+- Paths that start with `/` or contain `..` are refused. Spaces count.
+- A path that does not exist when the session starts is not hidden later.
+- The same data can still be reached through a hard link, a symlink's target,
+  another shared directory or `--add-file`. Files on a server are never hidden.
 
-## Choose persistent development environments
+Keep secrets outside shared directories if you can.
 
-Inside `cx --shell` or a Codex session, the helper is named **cx-env**:
+<a id="choose-persistent-development-environments"></a>
 
-```bash
-cx-env active
-cx-env list
-cx-env path
-```
+<a id="environments"></a>
 
-Each canonical primary workspace path gets its own Micromamba root, mounted
-at `/cx-env`. The default environment name is `default`; the name can be
-selected before an environment exists. Creation is explicit:
+## 🧰 Environments
+
+Environments hold tools that you install with Micromamba. They stay between
+sessions, and each project has its own. CX never creates one by itself.
 
 ```bash
-# Inside the container; downloads packages into this workspace's store.
+# inside a session or cx --shell
 micromamba create -y -n tools -c conda-forge python=3.12
 cx-env use tools
 cx-env run -- python --version
 ```
 
-`cx-env use` changes the selection for future container sessions. It cannot
-change the parent shell's PATH. `cx-env run -- COMMAND` uses the newly selected
-environment in the current session. After restarting cx, its entrypoint adds
-the selected environment's `bin` directory to PATH automatically.
+| Command | Effect |
+|---|---|
+| `cx-env active` | Show the name of the selected environment |
+| `cx-env list` | List the project's environments |
+| `cx-env path [NAME]` | Show the directory of an environment |
+| `cx-env use NAME` | Select an environment for this project |
+| `cx-env run [--] COMMAND` | Run a command in the selected environment |
+| `cx-env doctor [NAME]` | Look for [editable installs](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#editable-installs) that can break |
+| `cx-env shared list` | List [shared environments](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#shared-environments) |
+| `cx-env shared create NAME [PACKAGE...]` | Create a shared environment |
+| `cx-env shared install NAME PACKAGE...` | Install packages into it |
+| `cx-env shared remove NAME` | Delete it |
 
-You can temporarily select an environment from the host:
+- `cx-env use` cannot change the `PATH` of a running session. Use `cx-env run` now.
+  From the next session on, the environment is on `PATH`.
+- Until you choose another name, `default` is selected, even if no environment with
+  this name exists.
+- To use an environment for one launch, set `CX_ENV_NAME=tools` on your computer.
+  This has priority over `cx-env use`.
+- A name has 1 to 64 letters, digits, `.`, `_` or `-`, and starts with a letter or
+  digit. `base` is reserved.
+- Do not install tools into system directories or `/tmp`. The first are read-only,
+  and assistants cannot run programs from `/tmp`.
+
+The assistant is instructed to ask before it changes packages, unless you asked
+for that change. This is an instruction, not a technical barrier.
+
+### Environment Stores
+
+A store is the directory on your computer that holds a project's environments and
+workflow records. `cx env which [PROJECT]` shows the store and the rule that
+selected it. CX uses the first rule that applies:
+
+| Rule | Store |
+|---|---|
+| `CX_ENV_STORE` | The name in the variable `CX_ENV_STORE` |
+| `.cx/env` | The name in the project's `.cx/env` file, as `store = app`. Other keys are ignored with a warning |
+| `adopt` | The store you chose with `cx env adopt` |
+| `path` | The store that already exists for this project path |
+| `origin` | One store for all clones with the same Git `origin` |
+| `path` | A new store for this project path, if there is no usable `origin` |
+
+Share a store only between checkouts that you trust. Each can change the packages,
+the selection and the workflow records of the others.
+
+To move a project from its path store to another one, finish its workflows first,
+then run:
 
 ```bash
-CX_ENV_NAME=tools cx /path/to/project
+cx env adopt [PROJECT] --store app --keep-old     # a named store
+cx env adopt [PROJECT] --repo --keep-old          # the store of its Git origin
 ```
 
-An explicit override takes priority for that session even if `cx-env use`
-changes the saved selection. Names must be 1–64 ASCII letters, digits, `.`,
-`_`, or `-`, start with a letter or digit, and must not be `base`.
+`--keep-old` is required. CX records the new store and leaves the old one as it
+is. It does not copy environments, so a new store starts empty. If the store
+already exists, inspect it and add `--use-existing`. Remove a conflicting
+`CX_ENV_STORE` or `.cx/env` first.
 
-The container exports `CX_ENV_NAME`, `CX_ENV_PREFIX`, and `CX_ENV_AVAILABLE`.
-If the selected environment is absent, it reports `false`; it does not create
-an environment automatically. Use named environments for package installation.
-System directories are read-only, and `/tmp` in Codex sessions is `noexec`.
-Put executable tools in a named environment rather than `/tmp`.
+### Shared Environments
 
-The included developer instructions ask the agent to explain persistent
-package changes and obtain approval unless you explicitly requested those
-changes. This is an instruction to the agent, not an enforced package-manager
-permission gate. A human running shell commands controls those changes directly.
-
-## Settings
-
-| Variable | Default for installed cx | Meaning |
-|---|---|---|
-| `CX_IMAGE` | `local/codex-isolated:latest` | Image to build and run |
-| `CX_CODEX_VERSION` | `latest` | npm package version for builds only |
-| `CX_CLAUDE_VERSION` | `2.1.323` | Claude npm version for builds only |
-| `CX_DATA_HOME` | `~/.local/share/cx/data` | Managed profiles, shared native history and automation default |
-| `CX_CODEX_HOME` | Unset | Explicit legacy Codex home; bypasses managed accounts/history |
-| `CX_ENV_HOME` | `~/.local/share/cx/environments` | Workspace environment stores |
-| `CX_ENV_NAME` | Saved selection, else `default` | Session environment override |
-| `CX_CONFIG_DIR` | Package `config/` | Directory containing system `config.toml` |
-| `CX_SLURM_CONFIG` | `$XDG_CONFIG_HOME/cx/slurm-servers.json`, else `~/.config/cx/slurm-servers.json` | Host file holding shared directories keyed by SSH alias |
-| `CX_MEMORY` | `8g` | Assistant container memory limit |
-| `CX_CPUS` | `4` | Assistant container CPU limit |
-| `CX_PIDS` | `1024` | Assistant container process limit |
-
-Portable defaults for `CX_DATA_HOME` and `CX_ENV_HOME` are `data/` and
-`data/environments` under the bundle. Explicit variables override these defaults.
-Use absolute paths for directory overrides. Shell and login utility containers
-retain their original behavior and do not apply the three resource limits.
+Every project can read shared environments, but not change them. Do not store
+secrets there. To change one, start a shell with write access:
 
 ```bash
-CX_MEMORY=4g CX_CPUS=2 cx /path/to/project
-CX_CODEX_HOME="$HOME/.codex-cx" cx --login
-CX_CODEX_HOME="$HOME/.codex-cx" cx /path/to/project
+CX_ENV_SHARED_WRITE=1 cx --shell
+
+# inside the shell
+cx-env shared create tools -c conda-forge python
+cx-env shared install tools -c conda-forge pytest
+cx-env use @shared/tools
+exit
 ```
 
-Environment storage may not overlap the primary workspace or credentials.
-The workspace may not overlap credentials. Do not put a portable bundle inside
-your project or use your entire home directory as the workspace.
+- Use the name `@shared/NAME` with `cx-env use`, `path`, `doctor` and
+  `CX_ENV_NAME`.
+- A change affects every project that uses the environment, even while a session is
+  running there.
+- Only one session with write access can run at a time. A second one stops with an
+  error.
+- Start issue workflows from a normal session. A workflow takes over the write
+  access of its session and would block it.
+- You cannot share a directory that overlaps the shared store.
 
-Persistent Codex preferences belong in the active credential store's
-`config.toml`. For example:
+### Editable Installs
 
-```toml
-# ~/.local/share/cx/data/profiles/codex/NAME/home/config.toml
-model = "YOUR_MODEL"
+Install a project in editable mode into a virtual environment in its own checkout,
+and keep `.venv/` out of Git:
+
+```bash
+python -m venv .venv
+.venv/bin/python -m pip install -e .
 ```
 
-Replace the placeholder with a model your account supports. For portable use,
-edit `data/profiles/codex/NAME/home/config.toml`. The package's separate `config/config.toml` is
-mounted at `/etc/codex/config.toml` during Codex workspace runs and provides the
-persistent environment instructions. Installed configuration is stored at
-`PREFIX/share/cx/config/config.toml` and is preserved across upgrades.
+An editable install in a CX environment points to a checkout and breaks when that
+checkout is deleted. CX looks for this after `cx-env shared create` and `install`,
+and after `cx-env run` with an `install` or `develop` command. For a project
+environment it prints a warning. For a shared one the command fails. The install
+itself is not undone, so remove the reported packages.
 
-CLI overrides, trusted project configuration, and user configuration can
-supersede system defaults. See [official Codex configuration
-precedence](https://learn.chatgpt.com/docs/config-file/config-basic). The
-original launcher's embedded-mode note for `-c`, `--enable`, `--disable`, and
-`--search` is retained; the exact UI behavior depends on the installed Codex
-version. Use persistent config for routine preferences.
+<a id="share-package-downloads"></a>
 
-Host shell variables such as `OPENAI_API_KEY`, proxy variables, and SSH agent
-sockets are not forwarded automatically. This launcher provides ChatGPT device
-login through `cx --login`; custom providers that need environment variables
-require an intentional launcher change. Git can use HTTPS or credentials
-available in shared folders; your host `~/.ssh` is not mounted by default.
+### Package Cache
 
-## Work through SSH
+All projects share one cache for downloads of pip, uv, npm, Yarn, Micromamba and
+conda.
 
-SSH mode requires Python 3.11 or newer and OpenSSH **on the host**, a local
-interactive terminal, and a remote Bash shell. Rebuild the cx image after
-upgrading to get the `cx-remote` client. No Python packages are required.
+| Command | Effect |
+|---|---|
+| `cx cache path` | Show the directory and create it if needed |
+| `cx cache clear` | Delete the downloads. Stop all package installs first |
+
+The cache is `cache/` in your data directory. Set `CX_CACHE_HOME` to use another
+one. It must be empty at first, belong to you, not be a symlink and not overlap
+your project, environments or accounts. Every project can change the cache, so use
+separate ones for projects that you trust differently. Do not put private registry URLs with tokens in it. CX creates no
+cache on servers.
+
+<a id="work-through-ssh"></a>
+
+<a id="ssh"></a>
+
+## 🌐 SSH
 
 ```bash
 cx . --ssh my-server --remote-dir /remote/path/to/project
 ```
 
-`my-server` is the same host alias you would give your host's `ssh` command. The
-host SSH process uses your existing configuration, keys, agent, ProxyJump,
-and known hosts. cx does not copy those credentials into the container or
-change your SSH configuration. `--remote-dir` is optional and is a literal
-remote path (use an absolute path rather than `~`). Wrapper options precede
-any `--` argument separator. Supply each of `--ssh`, `--remote-dir`, and
-`--ssh-mount` at most once; `--add-dir` and `--add-file` are repeatable.
+The assistant runs on your computer and sends commands to a Bash shell on the
+server. [SSH and Remote Files](https://github.com/BenjaminHerrera/CX/wiki/SSH-and-Remote-Files) explains the login and daily use.
 
-First, complete the SSH login directly in the terminal, including password,
-key passphrase, MFA, or host-key confirmation. Once you see a Bash prompt,
-press **Ctrl-]**, release it, then **c** to start the selected assistant. If your login shell is
-not Bash, enter `bash` first. Configurations with RemoteCommand must reach a
-Bash shell before handoff.
+- **Your computer** needs OpenSSH, Python 3.11+ and an interactive terminal. The
+  server needs Bash. SSH mode does not work in scripts.
+- **`my-server`** is an alias from your SSH configuration. CX uses your keys, agent,
+  jump hosts and known hosts, and copies none of them into the container.
+- **`--remote-dir`** is used literally. Write an absolute path, not `~`.
+- **One command runs at a time.** While you use the SSH terminal, or while another
+  command runs, new commands are refused, not queued.
+- **State stays between commands:** the directory, variables, loaded modules and
+  activated environments. A new connection starts again in `--remote-dir`.
+- **After a lost connection,** the result of a running command is unknown. CX never
+  repeats it. Press **Ctrl-] r** to connect again and **Ctrl-] c** to return. Check
+  what the command did before you run it again.
+- **What the assistant sees:** the output of its own commands, with standard output
+  and errors combined. It does not see what happens while you use the terminal.
+- **Closing CX** ends the SSH connection. Remote jobs follow the rules of the server.
 
-Switching between established terminals changes input routing without typing
-shell commands into the remote session. The first Ctrl-] c performs shell
-setup, so use it only after reaching the Bash prompt. The bridge isolates common keyboard/focus/paste modes
-and answers display queries from the requesting session's virtual terminal.
-Physical terminal reports left over from previous activity are discarded
-instead of becoming password or prompt text. On normal completion, commands restore the
-remote terminal settings they started with; internal framing is hidden from
-normal output. Bracketed paste is passed through without interpreting its
-contents as bridge shortcuts.
+<a id="ssh-mcp-tools"></a>
+<a id="updating-to-the-121-ssh-mcp-bridge"></a>
 
-While the assistant runs:
+### SSH Tools for the Assistant
 
-- **Ctrl-] r** switches to the remote terminal for authentication or interaction.
-- **Ctrl-] c** returns to the assistant once that interaction is complete.
-- **Ctrl-] s** opens the named session menu.
-- **Ctrl-] b** returns from the renderer's saved history to the live screen.
-- **Ctrl-] m** toggles wheel capture; when off, plain dragging selects text.
-- **Ctrl-] q** exits the SSH-mode cx session (status 130), including during login.
-- **Ctrl-] Ctrl-]** sends a literal Ctrl-] to the selected terminal.
-- To interrupt a remote command, switch to SSH and press Ctrl-C. Return only
-  after reaching a shell prompt. The command is reported as interrupted;
-  its effects may be incomplete.
+With `--ssh`, CX gives the assistant an MCP server named `cx_ssh`. It exists only
+for this session, opens no network port and does not change your MCP settings.
 
-### Separate screens and session bar
+| Tool | Arguments | Effect |
+|---|---|---|
+| `ssh_status` | None | Show the connection, who controls the terminal, the mount and the active command |
+| `ssh_exec` | `command` | Start a command and return its ID |
+| `ssh_poll` | `command_id`, optional `cursor` | Return the state, output and exit code |
+| `ssh_cancel` | `command_id` | Send Ctrl-C once. This does not undo anything |
+| `ssh_interactive_start` | `command` | Start a [Slurm](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#interactive-cpu-and-gpu-sessions) `cpu` or `gpu` session |
+| `ssh_interactive_exec` | `session_command_id`, `command` | Run a command in that session |
+| `ssh_interactive_close` | `command_id` | Leave that session |
 
-SSH-mode sessions use independent saved terminal screens. The full-width top
-row is **green and labeled SSH** or **blue with the selected assistant/account**.
-The separate menu screen is labeled **Sessions**. The bar stays visible
-when an application clears its screen, uses an alternate buffer, or scrolls.
-Brief connection notices appear in this bar instead of over application text.
+A command is `running`, `interrupt_requested`, `completed` or `unknown`. Only
+`completed` can have an exit code.
 
-Ctrl-] r/c restores the selected session's current screen, cursor, and styles.
-Output produced while a session is hidden updates only its saved screen; cx
-does not replay old raw output over the active application. Background Codex
-updates are visible when you return to it. The bar reserves one row, and cx
-resizes both application PTYs to the remaining height.
+- **Never repeat a command** after a timeout, an error or `unknown`, also not with
+  `cx-remote`. Poll its ID or check `ssh_status`. If the tool loses its connection,
+  the error from `ssh_exec` still contains the ID.
+- **Cancel:** if the command does not end within five seconds, its state becomes
+  `unknown`. Press **Ctrl-] r**, check that the shell is idle, then press
+  **Ctrl-] c**. If the tool call itself is aborted, the remote command continues.
+- **Output:** CX keeps the last 1 MiB of each command and the last 32 finished
+  commands until you exit. A poll returns up to 64 KiB. Continue with
+  `next_cursor`. `truncated` shows that older output is gone. `output` is text and
+  `output_base64` contains the exact bytes.
+- **The name `cx_ssh` is reserved.** Rename your own MCP server if it uses this name,
+  or start with `--no-ssh-mcp`. The assistant then uses `cx-remote`.
 
-Wheel scrolling is enabled by default. When an application requests mouse
-input, wheel events go to that application with coordinates adjusted for the
-bar. Otherwise, the wheel browses the renderer's saved history, three lines
-per event. Each session's normal and alternate screens keep up to 2,000
-scrolled-off lines independently. This is terminal output history, not a
-separate copy of the full Codex conversation.
+<a id="remote-commands"></a>
 
-While browsing saved history, the bar shows **HISTORY** and the cursor is
-hidden. New output continues updating the live screen without snapping your
-view back. Scroll down, press **Ctrl-] b**, or type to return to the live view.
-Switching between SSH and Codex preserves each screen's history position.
+### Commands on the Server
 
-Hold **Shift while dragging** to select text, then use your terminal's copy
-shortcut (**Ctrl+Shift+C** in Windows Terminal). Press **Ctrl-] m** to disable
-wheel capture for plain drag selection; press it again to restore scrolling.
-Clicks and drags are not forwarded to applications; use keyboard navigation
-for those controls. Managed interactive local sessions use the same saved-screen
-renderer and selection controls, without opening an SSH connection.
-See [Windows Terminal selection](https://learn.microsoft.com/en-us/windows/terminal/selection).
-
-The renderer ships with cx as pure Python source. There is no tmux dependency
-and no host pip installation. It preserves VT dim/bold/italic text, underline
-styles and colors, reverse/hidden/struck/overlined text, foreground and
-background shading, ANSI/indexed palette references, and RGB colors across
-switches and history views. Your terminal still chooses the font face and
-determines which style extensions it can display. `COLORTERM` is forwarded
-from the host so applications retain its color capability information.
-The bridge probes the terminal's default foreground/background/cursor colors
-once and caches valid replies for application theme queries; terminals that
-do not answer use the existing light-text/dark-background defaults. These
-replies are consumed locally, never entered into a password or prompt.
-The renderer also handles cursor operations and normal/alternate screens;
-terminal graphics extensions are not forwarded.
-Display queries use virtual coordinates that exclude the bar. Advanced
-keyboard support is not advertised by the virtual terminal; standard input
-and the existing input-mode safeguards remain available.
-
-Closing cx restores the enclosing terminal's screen. Managed interactive local
-sessions also have a blue assistant bar and the Sessions shortcut. Legacy and
-noninteractive runs retain their native terminal behavior.
-
-### SSH MCP tools
-
-`--ssh HOST` automatically registers the session-only `cx_ssh` stdio server
-after you complete SSH login and hand control to Codex. It uses the existing
-private bridge socket; SSH keys and authentication stay on the host. It adds
-no network listener and does not change saved MCP settings or permissions.
-
-```bash
-cx /path/to/project --ssh my-server --remote-dir /srv/project
-# CLI-only fallback:
-cx /path/to/project --ssh my-server --no-ssh-mcp
-```
-
-| Tool | Arguments and result |
-|---|---|
-| `ssh_status` | No arguments; readiness, focus, mount, bridge session ID, active command ID. |
-| `ssh_exec` | `command`: start once and return a command ID. Directory/environment changes persist. |
-| `ssh_poll` | `command_id`, optional byte `cursor`: state, combined output, next cursor, truncation, exit code when known. |
-| `ssh_cancel` | `command_id`: request Ctrl-C once; interruption is not rollback. |
-
-Only one command runs at a time across MCP and CLI. Busy/manual SSH focus
-rejects new commands without queueing. Polling never reruns commands. Tool
-errors/timeouts must not trigger a fallback execution through `cx-remote`.
-A transport error from `ssh_exec` includes its generated ID; poll that ID or
-inspect status instead of resubmitting the command.
-
-Tracking lives in the host bridge for this cx session, surviving MCP restarts
-and tool-call timeouts. It does not survive exiting cx. States are `running`,
-`interrupt_requested`, `completed`, and `unknown`. A confirmed completion
-includes the actual exit code. SSH disconnect leaves unfinished work unknown;
-reconnecting never replays it. Tool-call cancellation alone does not interrupt
-remote work; use `ssh_cancel` explicitly. If Ctrl-C does not produce completion
-framing, the shell stays busy; use Ctrl-] r and manual recovery/reconnection.
-
-Each command keeps the latest 1 MiB of output; retain up to 32 finished records.
-Poll retrieves up to 64 KiB per call using `next_cursor`. Truncation and expired
-IDs are explicit. Text output is a UTF-8 preview; `output_base64` preserves exact
-PTY bytes, including split Unicode. stdout/stderr are combined. Output during
-manual SSH interaction is excluded from agent results, as with CLI execution.
-
-The `cx_ssh` registration name is reserved. Rename a conflicting user/project
-server or pass `--no-ssh-mcp`. File browsing and editing still use ordinary
-file tools through SSHFS or existing remote commands; no dedicated MCP file
-or environment-management tools are added.
-
-### Interactive CPU and GPU sessions
-
-Run setup on the Linux/WSL host for each SSH alias. Choose an **absolute path
-on storage shared by that server's login and compute nodes**. It can contain
-spaces and is interpreted on the server, not inside the cx container:
-
-```bash
-cx --setup-slurm my-cluster --shared-dir /shared/myuser/cx
-cx --setup-slurm another-cluster --shared-dir '/shared/myuser/cx data'
-cx --setup-slurm third-cluster --shared-dir /shared/myuser/cx \
-  --job-id-pattern 'Allocation #([0-9]+)'
-```
-
-Setup uses your host OpenSSH configuration and interactive authentication; it
-does not require Docker or request a Slurm allocation. It creates a private
-`interactive` directory beneath the selected root and installs
-`~/.bashrc.d/cx-interactive.sh`. If needed it appends a managed source line to
-`~/.bashrc`, first backing up the existing file. It refuses to overwrite an
-unrecognized hook. Repeating setup is idempotent; running it again with a new
-path updates that alias while retaining remote roots for other sessions.
-
-Host-side mappings are saved in `~/.config/cx/slurm-servers.json` (under
-`$XDG_CONFIG_HOME/cx` when set), or in the file named by `CX_SLURM_CONFIG`.
-Later `cx --ssh my-cluster` sessions select that alias's configured directory
-automatically. `ssh_status` reports it as `interactive_directory`, a remote
-path; it is not automatically mounted into the container. The remote hook
-reads configured roots from `~/.config/cx/slurm-roots` and emits a marker
-containing the Slurm job ID and random token when an interactive allocation shell
-reaches a prompt. It is inactive outside Slurm. Interactive allocation tools
-require a configured alias; without one they return `not_configured` before
-sending a command. Normal SSH and `cx-remote` work without Slurm setup.
-The selected directory contains interactive rendezvous files; command output
-and status records remain in the host bridge's memory for the current session.
-The hook and the small roots locator stay under the remote home directory so
-Bash can find the selected shared paths during startup. Slurm output-log paths
-remain controlled by your `cpu` and `gpu` functions and site configuration.
-
-Setup checks login-node paths and hook installation; it cannot prove that the
-chosen directory or Bash startup configuration is shared with compute nodes.
-The bridge recognizes `Interactive job with ID N`, `Granted job allocation N`,
-`Submitted batch job N`, and `salloc: job N` or `srun: job N` in scheduler
-output. For another message, supply `--job-id-pattern` with
-exactly one capture group for the numeric job ID, as in the example. The
-pattern augments the built-in patterns and is saved for that alias. Repeating
-setup without the flag keeps the existing pattern; pass `--job-id-pattern ''`
-to remove it. The existing `cpu` and `gpu` Bash functions must be loaded in
-the login shell and launch an interactive Bash shell with `SLURM_JOB_ID` set.
-The observed job ID becomes fixed once the allocation shell is confirmed; later
-command output cannot redirect the session to another job ID.
-
-Readiness confirms the Slurm job ID, not that the shell is physically on a
-compute node. Some `salloc` workflows leave the shell on a login node; check
-`hostname` and use your site's `srun` or other approved method as needed.
-
-For an explicitly requested allocation, call `ssh_interactive_start` with a
-`cpu ...` or `gpu ...` command, then `ssh_poll` its returned ID until
-`interactive_ready` is true. cx requires the matching Slurm job ID and token;
-queue messages or a login/authentication prompt do not count as readiness.
-Call `ssh_interactive_exec` with the session ID and command, then poll its new
-command ID for combined output and exit status. Directory and environment
-changes persist in the compute shell. Commands must fit in a terminal line.
-Call `ssh_interactive_close` on the session ID to exit the shell and return to
-the login shell. Only one nested command can run at once. `ssh_cancel` requests
-Ctrl-C for a queued allocation or active nested command; once an allocation is
-ready, use close to exit it. If the prompt returns without a completion marker,
-the outcome is unknown. Never replay work after a timeout or disconnect.
-
-If authentication is needed, use Ctrl-] r and complete it manually. Input is
-blocked while you control SSH. cx requires another matching hook marker after
-manual input before it permits another command. The remote mount remains rooted
-on the login host; it does not follow the compute allocation. GNU screen and
-live Slurm behavior depend on the site; test with a small authorized allocation.
-
-### Remote commands
-
-The container helper provides remote execution:
+`cx-remote` uses the same remote shell from inside the container:
 
 ```bash
 cx-remote status
 cx-remote exec 'pwd; hostname'
 cx-remote exec 'module load python; export PROJECT_MODE=analysis'
-cx-remote exec 'printf "%s\n" "$PROJECT_MODE"'
 ```
 
-Commands run serially in the same shell: `cd`, loaded modules, variables, and
-activated environments persist. Output combines stdout and stderr through a
-terminal and may contain terminal control sequences. Requesting another command
-while the shell is busy or in user control returns an error. Direct terminal
-interaction is not included in command output returned to Codex; output produced
-while you control the remote terminal is shown there instead.
+`exec` takes one quoted command and returns its exit status. Status 125 means that
+the shell is busy or that you control it. Status 255 means that there is no
+connection or that the result is unknown. `status` prints JSON with the directory,
+the mount and the active command.
 
-Without `--ssh-mount`, local file tools access the local project and any added
-local files/directories; use
-`cx-remote` to read or edit remote files. Optional filesystem access at
-`/workspace/remote` is described below.
+A command that exits the shell, replaces it or changes its prompt can prevent CX
+from seeing its end. Use the SSH terminal to recover.
 
-SSH mode combines the installed system developer instructions with remote
-instructions through a session CLI override, including for preserved older
-configs. As with other CLI overrides, Codex UI behavior depends on its version.
+<a id="browse-remote-files-inside-the-container"></a>
 
-If SSH disconnects, cx reports an unknown command outcome and never retries
-that command automatically. Press Ctrl-] r to reconnect, log in again, then
-Ctrl-] c to resume. A new shell loses previous state and reapplies the initial
-`--remote-dir`. Confirm earlier command effects before repeating work.
-
-On any Slurm server, request resources only when explicitly authorized.
-Use the interactive MCP tools for the supported cpu/gpu shell workflow, or
-switch to the remote terminal for manual interaction. A command that exits or replaces the
-shell, or changes its input/prompt behavior, can prevent completion detection;
-use terminal handoff to recover. Closing cx terminates its local SSH process;
-remote job cleanup follows the remote system's normal policies.
-
-Headless SSH mode and attaching unrelated existing SSH terminals are not
-supported. Site-specific MFA and live Docker integration require validation on
-your host; offline tests use a fake SSH endpoint and real pseudo-terminals.
-
-### Browse remote files inside the container
-
-Keep the SSH shell and remote execution, and optionally mount the selected
-remote directory at `/workspace/remote`:
+### Mount Server Files
 
 ```bash
-cx /local/project --ssh my-server --remote-dir /remote/project --ssh-mount
-cx /local/project --ssh my-server --remote-dir /remote/project --ssh-mount=rw
+cx . --ssh my-server --remote-dir /remote/project --ssh-mount
+cx . --ssh my-server --remote-dir /remote/project --ssh-mount=rw
 ```
 
-`--ssh-mount` and `--ssh-mount=ro` provide read-only file browsing.
-`--ssh-mount=rw` allows edits that immediately affect the server. These options
-require `--ssh` and an explicit absolute `--remote-dir`. Without them, cx
-keeps its existing local-only or SSH-command-only behavior.
+The directory appears at `/workspace/remote`. It is read-only unless you use `rw`.
+Changes then go directly to the server. See [Installation](https://github.com/BenjaminHerrera/CX/wiki/Installation#optional-ssh-prerequisites)
+for SSHFS, FUSE and `user_allow_other`.
 
-The host needs `sshfs`, working FUSE, and `fusermount3` (or `fusermount`).
-The server must support SFTP. The mount uses `allow_other,default_permissions`
-so Docker can access it; non-root hosts normally need `user_allow_other`
-enabled in `/etc/fuse.conf`. cx does not install packages or change that
-file. The temporary parent directory is private to your user. See the
-[SSHFS manual](https://github.com/libfuse/sshfs/blob/master/sshfs.rst) for
-FUSE permissions and setup. Rootless or UID-remapped Docker may require
-additional host permission configuration.
+- **Read-only applies to the mount only.** Commands on the server can still change
+  files.
+- **The mount stays at `--remote-dir`** on the login server. It does not follow `cd`
+  or a Slurm session.
+- **Programs run on the server** with `cx-remote` or the SSH tools, using server
+  paths, not `/workspace/remote`.
+- **If the mount fails at the start,** or is not ready after 30 seconds, the session
+  does not start.
+- **If the connection is lost,** file access can hang for about 45 seconds and then
+  fail. Restart CX. Connecting the shell again does not repair the mount.
+- **On exit,** CX removes the mount. If that fails, CX shows the directory and keeps
+  it. Unmount it before you delete it.
 
-Complete the normal SSH login/MFA and press Ctrl-] c. cx starts SSHFS over
-the authenticated SSH control connection, then starts Codex with `/workspace/remote`
-added to its available directories. Mount failure stops session startup with
-a diagnostic; it does not silently switch to an empty local directory.
+<a id="interactive-cpu-and-gpu-sessions"></a>
 
-Codex receives the host alias, initial remote directory, container mount path,
-and read/write mode in its session instructions. `cx-remote status` reports
-the initial directory, mount path/mode, and whether the SSHFS process is alive.
-That process status is not a guarantee of server reachability. Ordinary file
-tools can browse `/workspace/remote`; local project files remain at `/workspace/main`.
-Remote programs still run through `cx-remote exec` using server paths:
+### Slurm CPU and GPU Sessions
 
 ```bash
-# Container-side file access, read-only unless --ssh-mount=rw:
-ls /workspace/remote
-cat /workspace/remote/README.md
-# Execution on the remote machine:
-cx-remote exec 'pwd; hostname; ./run-tests'
+cx --setup-slurm my-cluster --shared-dir /shared/myuser/cx
+cx --setup-slurm my-cluster --shared-dir /shared/myuser/cx \
+  --job-id-pattern 'Allocation #([0-9]+)'
 ```
 
-The mount always points to the initial directory on the configured SSH host.
-It does not follow `cd` in the persistent shell or move to a Slurm compute
-node. SFTP and the interactive shell must see the same server path. This is
-a live filesystem view, not a synchronized copy; network latency, SSHFS
-semantics, and remote permission checks apply. `.codexignore` overlays for
-local workspaces do not mask files in this optional remote mount.
-
-If the SSH transport or filesystem connection fails, file operations may
-error or wait for the SSH keepalive timeout. Restart cx to recreate the mount;
-reconnecting only the command shell does not repair the existing Docker bind
-mount. The read-only option affects the filesystem view, not the SSH account's
-ability to modify files through commands. cx unmounts its owned SSHFS mount
-on normal exit and attempts a lazy detach if it is busy. If unmounting fails,
-it reports and retains the temporary directory for manual recovery.
-
-Live SSHFS/FUSE and Docker mount behavior must be validated on a host with
-those facilities; offline tests mock mount lifecycle operations.
-
-## Troubleshooting
-
-| Symptom | What to do |
+| Option | Meaning |
 |---|---|
-| `cx: command not found` | Add the installation prefix's `bin` to PATH; for portable use, invoke its `cx` path. |
-| Docker is missing or inaccessible | Run `docker info` as your user, start Docker, check local context or WSL integration. |
-| Image does not exist | Run `cx --build` or portable `./cx --build`. |
-| Device login fails | Check account or workspace device-login settings and [the authentication guide](https://learn.chatgpt.com/docs/auth). |
-| Keyring unavailable inside container | Configure `cli_auth_credentials_store = "file"` in the active Codex user config, if your organization permits it, then sign in again. |
-| Permission denied in a project or environment store | Verify ownership for the invoking UID/GID. Rootless/remapped Docker may need host ownership adjustments. |
-| Workspace overlaps credentials | Select only the project directory; keep the portable bundle and its `data/` outside it. |
-| Environment selection seems unchanged | Use `cx-env run -- COMMAND` now or restart the session; check for a `CX_ENV_NAME` override. |
-| Packages vanished after moving a project | Stores are keyed by absolute project path; recreate from an environment export. |
-| Program tries writing under `/usr` or `/tmp` execution fails | Install tools into a named environment in `/cx-env`; the root is read-only and Codex `/tmp` is `noexec`. |
-| Connection to a private service fails | Host network/proxy variables are not automatically forwarded; the container has its own network context. |
-| A new build still has an old Codex version | Use `cx --rebuild` to bypass cached npm layers. |
-| File save fails with a busy mountpoint | For `--add-file`, write in place or share its parent using `--add-dir`. |
-| Password input contains unexpected text or Codex receives stray terminal sequences after handoff | Install the updated wrapper and exit all old SSH sessions. Restart cx; if the host display remains garbled, run `reset` outside cx first. |
-| SSH login needs MFA or interaction | Press Ctrl-] r, complete it directly at the terminal, then Ctrl-] c. |
-| Dragging does not select text in an SSH-mode session | Hold Shift while dragging, then copy with Ctrl+Shift+C in Windows Terminal. Ctrl-] m disables wheel capture for plain drag selection. |
-| Wheel does not scroll chat history in SSH mode | Press Ctrl-] m to enable wheel capture. Mouse-aware applications handle their own scrolling; otherwise the renderer browses its saved terminal history. |
-| SSHFS mount fails at startup | Check host SSHFS/FUSE, server SFTP, and `user_allow_other` in `/etc/fuse.conf`. |
-| Remote mount fails after a disconnect | Restart cx to recreate the filesystem view; shell reconnection alone is insufficient. |
-| `/workspace/main` or the remote client is missing | Rebuild the image after upgrading and restart the session. |
-| A mount path contains a comma | Move it to a path without commas. Spaces are supported. |
+| `--shared-dir DIR` | Absolute path of a directory that you own on the server. Login and compute nodes must share it |
+| `--job-id-pattern REGEX` | For servers with their own message format. Exactly one group captures the job ID. Without the option, CX keeps the saved pattern. An empty value removes it |
 
-`cx --doctor` prints paths and prerequisite status without creating data or
-changing settings. It returns nonzero if a required item is missing. It does
-not inspect credentials or send them anywhere.
+Run the command once per SSH alias, and again to change the directory. It needs
+OpenSSH and Python on your computer, but not Docker, and it does not request an
+allocation. It writes these files:
 
-### Updating to the 1.2.1 SSH MCP bridge
+| Where | File | Purpose |
+|---|---|---|
+| Your computer | `~/.config/cx/slurm-servers.json` | Directory and pattern per alias |
+| Server | `DIR/interactive/` | Files that connect CX with the compute shell |
+| Server | `~/.bashrc.d/cx-interactive.sh` | Startup hook. Does nothing outside Slurm |
+| Server | `~/.config/cx/slurm-roots` | Directories that the hook checks |
+| Server | `~/.bashrc` | Loads the hook. CX backs up the file before it adds this |
 
-Run `./install.sh` from the release on the host, including its default image
-build, then restart sessions. A host-only `--no-build` update needs `cx --build`
-before automatic MCP works. Use `--no-ssh-mcp` temporarily with older images.
-See [installation and upgrades](https://github.com/BenjaminHerrera/CX/wiki/Installation#upgrading-to-121).
+CX does not replace a hook file that it does not recognize. It cannot check that
+the compute nodes load the same `~/.bashrc`.
+
+- **Functions:** your server's login shell must provide `cpu` and `gpu` functions
+  that open Bash with `SLURM_JOB_ID` set. `ssh_interactive_start` accepts only these
+  two, with their arguments.
+- **Job IDs:** CX recognizes `Interactive job with ID N`, `Granted job allocation N`,
+  `Submitted batch job N`, `salloc: job N` and `srun: job N`.
+- **Ready** means that the job ID and the token of the hook match. It does not prove
+  that the shell is on a compute node, so check `hostname`.
+- **Length:** a command for `ssh_interactive_exec` must fit on one terminal line,
+  about 3,000 bytes. Use a script for longer ones.
+- **Leaving:** `ssh_cancel` stops a waiting allocation or a running command. Use
+  `ssh_interactive_close` to leave a ready session.
+- **Without setup,** the interactive tools return `not_configured`. Everything else
+  in SSH mode works.
+
+The assistant requests an allocation only if you ask for one.
+[Slurm Setup](https://github.com/BenjaminHerrera/CX/wiki/Slurm-Setup) shows a complete example.
+
+<a id="issue-workflows"></a>
+<a id="issue-workflow-preview"></a>
+
+## 🤖 Issue Workflows
+
+A workflow takes a GitHub issue to a reviewed and merged pull request.
+[Issue Workflows](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows) explains the process, permissions and recovery.
+This section lists the commands.
+
+### Commands on Your Computer
+
+| Command | Effect |
+|---|---|
+| `cx workflows issue NN --authorize` | Implement one issue in the background. `NN` can also be the issue's URL |
+| `cx workflows issues NN NN... --authorize` | Implement 2 to 20 issues, one after another |
+| `cx workflows issues --resume ID --authorize` | Continue a batch |
+| `cx workflows list [PROJECT] [--all \| --batch ID] [--json]` | List workflows. Batch IDs accept the first eight characters |
+| `cx workflows watch [ID \| --batch ID] [PROJECT]` | Follow running workflows. Batch IDs accept the first eight characters. `q` exits |
+| `cx workflows status ID [PROJECT]` | Show the state and report. Also accepts a batch ID |
+| `cx workflows events ID [PROJECT]` | Show the journal |
+| `cx workflows pause`, `resume` or `cancel ID [PROJECT]` | Control a workflow |
+| `cx workflows revise ID [PROJECT] --brief FILE --authorize [--resume]` | Replace the brief of a stopped workflow |
+| `cx workflows recover ID [PROJECT] --reconciled` | Recover after an interruption that you have [checked](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#explicit-recovery-and-storage). The work continues, unless the workflow was paused or cancelled |
+| `cx workflows cleanup ID [PROJECT]` | Remove the stopped container of a finished workflow |
+
+`PROJECT` is the directory in which the workflow was started. It defaults to the
+current one. `recover` also accepts `--container-gone` or `--cleanup-only`, or
+`--stop-leftovers` and `--abandon-native`. Read about
+[recovery](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#explicit-recovery-and-storage) before you use them.
+
+`--authorize` is required. It allows CX to post on the issue, push, merge and close
+the issue. These options limit or change that:
+
+| Option | Effect |
+|---|---|
+| `--dry-run` | Stop after posting the plan |
+| `--stop-at draft-pr\|review\|merge` | Stop at the draft, after the review, or after the merge with the issue open |
+| `--no-merge` | Same as `--stop-at review` |
+| `--project DIR` | Use another checkout |
+| `--cli CLI`, `--account NAME` | Choose the account. Otherwise CX uses the [default](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#selection-and-automation) |
+| `--repo OWNER/REPO` | Check that the checkout belongs to this repository |
+| `--check 'NAME=COMMAND'` | Add a local check. Repeatable |
+| `--max-rounds N` | Allow 1 to 20 implementation rounds. The default is 5 |
+| `--keep-sessions` | Keep the conversations and the checkout after success, instead of cleaning up |
+| `--owner JSON` | Set [any other setting](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#issue-overrides), such as `'{"closeIssue":false}'` |
+| `--approve-sensitive-path PATH` | Approve one exact repository-relative path. Repeat for each file. `issue` only |
+| `--restart` | Start again after a failed or cancelled run. `issue` only |
+| `--background` | Return at once. `issues` only, because `issue` always does |
+| `--parallel` | Work on several issues at the same time. `issues` only |
+| `--max N` | Limit for `--parallel`, 1 to 20. The default is 2 |
+| `--budget TOKENS` | With `--parallel`, start no further issue after this many tokens |
+| `--ignore-overlap` | With `--parallel`, do not wait for issues that likely change the same files |
+
+A run pauses after 12 hours by default. Change this with
+[`limits.runSeconds`](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#action-time-limits).
+
+### Commands Inside a Session
+
+`cx-workflow` has the same `issue` and `issues` commands and options, without
+`--account`. `issue` runs in the background only with `--background`. It also has:
+
+| Command | Effect |
+|---|---|
+| `cx-workflow list`, `status ID`, `events ID` | Inspect workflows |
+| `cx-workflow pause`, `resume` or `cancel ID` | Control a workflow |
+| `cx-workflow recover ID --reconciled` | Recover after an interruption that you have checked. Then use `run`, or `resume` if it is paused |
+| `cx-workflow run ID` | Continue a workflow that is ready |
+| `cx-workflow validate --brief FILE` | Check a brief that you wrote yourself |
+| `cx-workflow start --brief FILE --authorize [--background]` | Start a workflow from a brief |
+| `cx-workflow revise ID --brief FILE --authorize` | Replace the brief |
+| `cx-workflow parent ...` | Control notices to the conversation that started the workflow |
+
+Add `--background --parent-current` to `issue`, `issues` or `start` to get notices in
+the current conversation. Claude needs the launch option
+[`--claude-parent-runtime`](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#managed-claude-owner-delivery) for this.
+Run `cx-workflow --help` for the full syntax.
+
+<a id="watch-for-changes"></a>
+
+## 👀 Watch for Changes
+
+`cx-watch` runs inside CX and prints a line only when something changes.
+[Watch for Changes](https://github.com/BenjaminHerrera/CX/wiki/Watch-for-Changes) has examples and describes the events.
+
+```text
+cx-watch github --repo OWNER/NAME [--pr N | --branch NAME | --closes N]... [--issue N]...
+cx-watch local  --cmd 'COMMAND'
+cx-watch remote --host ALIAS --cmd 'COMMAND'
+cx-watch file   --path PATH [--host ALIAS] [--grep REGEX]
+cx-watch state  show|clear SOURCE [same arguments] | --state PATH
+```
+
+| Option | Default | Effect |
+|---|---|---|
+| `--json` | Off | Print one JSON object per line |
+| `--once` | Off | Check once and exit |
+| `--interval SECONDS` | 60 for GitHub, else 30 | Time between checks. At least 10 |
+| `--debounce SECONDS` | 20 | Combine changes of the same kind |
+| `--heartbeat SECONDS` | Off | Print a regular sign of life |
+| `--max-runtime SECONDS` | No limit | Stop after this time |
+| `--state PATH` | Kept with the project's environments | File that remembers what was already reported |
+| `--verbose` | Off | Print diagnostics to standard error |
+| `--until merged\|closed\|any` | `any` | GitHub: stop at this pull request state |
+| `--until-ci done` | Off | GitHub: stop when CI has a result |
+| `--since TIME` | Off | GitHub: also report activity after this ISO time |
+| `--token-file PATH` | [Automatic](https://github.com/BenjaminHerrera/CX/wiki/Watch-for-Changes) | GitHub: read the token from this file |
+| `--cmd-timeout SECONDS` | 30 | Commands and files: limit per check, 1 to 3600 |
+| `--until-match REGEX` | Off | Commands and files: stop when the output or event matches |
+
+<a id="settings"></a>
+
+## 🔧 Settings
+
+### Environment Variables
+
+Set these on your computer when you start CX. Use absolute paths.
+
+**Where data is stored**
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CX_DATA_HOME` | `~/.local/share/cx/data` | Accounts, conversations and cache. Cannot overlap `~/.codex` or `~/.claude` |
+| `CX_CACHE_HOME` | `CX_DATA_HOME/cache` | [Package cache](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#share-package-downloads) |
+| `CX_ENV_HOME` | `~/.local/share/cx/environments` | [Environment stores](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#environment-stores) |
+| `CX_ENV_SHARED_HOME` | `CX_ENV_HOME/shared` | [Shared environments](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#shared-environments) |
+| `CX_CONFIG_DIR` | `PREFIX/share/cx/config` | Directory with [`config.toml`](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#configuration-files) |
+| `CX_SLURM_CONFIG` | `~/.config/cx/slurm-servers.json` | Slurm settings per server. Follows `XDG_CONFIG_HOME` |
+
+In a portable bundle, the defaults are `data/`, `data/cache`, `data/environments`
+and `config/` inside the bundle.
+
+**What a session uses**
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CX_ENV_NAME` | Saved selection, else `default` | Environment for this launch: `NAME` or `@shared/NAME` |
+| `CX_ENV_STORE` | Unset | Named [environment store](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#environment-stores) |
+| `CX_ENV_SHARED_WRITE` | Unset | `1` allows changes to shared environments |
+| `CX_GH_TOKEN_FILE` | Unset | File with a [GitHub token](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#github-cli-access) |
+| `CX_CODEX_HOME` | Unset | Use [your own Codex directory](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#use-your-own-codex-directory) without accounts and Sessions |
+| `CX_WORKFLOW_DEFAULTS` | Unset | TOML file with [defaults](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#issue-overrides) for `cx workflows issue` and `issues`. At most 32 KiB, not a symlink |
+| `CX_WORKFLOW_CLEANUP` | Unset | `on-success` archives the conversations of finished workflows whose brief does not set `cleanup`. `none` keeps them |
+
+**Limits of the assistant container**
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CX_MEMORY` | `8g` | Memory |
+| `CX_CPUS` | `4` | CPUs |
+| `CX_PIDS` | `1024` | Processes |
+
+These three do not apply to `cx --shell` or to the login commands. An assistant also
+has 1 GB in `/tmp`, 512 MB in its home directory and 4,096 open files.
+
+**The image**
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CX_IMAGE` | `local/codex-isolated:latest` | Image to build and run |
+| `CX_CODEX_VERSION` | `0.178.0` | Codex version. Used only by `--build` and `--rebuild` |
+| `CX_CLAUDE_VERSION` | `2.1.323` | Claude Code version. Used only by `--build` and `--rebuild` |
+
+```bash
+CX_MEMORY=4g CX_CPUS=2 cx /path/to/project
+```
+
+Except for `TERM` and `COLORTERM`, other variables of your computer do not reach the
+container. Provider keys, proxy settings and your SSH agent are examples.
+
+### Variables Inside a Session
+
+| Variable | Meaning |
+|---|---|
+| `CX_ENV_NAME`, `CX_ENV_PREFIX` | Name and directory of the selected environment |
+| `CX_ENV_AVAILABLE` | `true` if that environment exists, else `false` |
+| `CX_AGENT`, `CX_ACCOUNT` | CLI and account of the session |
+| `CX_SSH_SOCKET` | Set in SSH mode |
+| `CX_SSH_HOST` | SSH alias |
+| `CX_SSH_REMOTE_ROOT`, `CX_SSH_MOUNT_MODE` | Mount directory and `ro` or `rw`, with `--ssh-mount` |
+| `CX_WORKFLOW_HOME` | Unset. Set it if `cx-workflow` should use another private directory than `/cx-env/workflows` |
+
+### Configuration Files
+
+| File | Purpose |
+|---|---|
+| `CX_DATA_HOME/profiles/codex/NAME/home/config.toml` | Codex settings of one account, such as `model = "YOUR_MODEL"` |
+| `CX_DATA_HOME/profiles/claude/NAME/home/settings.json` | Claude settings of one account |
+| `PREFIX/share/cx/config/config.toml` | Defaults for every Codex session, with the instructions about the container. Upgrades keep your version |
+| `PROJECT/.codexignore` | [Hidden paths](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#hide-specific-project-paths) |
+| `PROJECT/.cx/env` | [Environment store](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#environment-stores) of the project |
+| `PROJECT/.cx/workflow.toml` | [Workflow defaults](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows#issue-overrides) of the repository |
+
+`PREFIX` is `~/.local` unless you installed with `--prefix`. In a portable bundle,
+the shared Codex configuration is `config/config.toml`. CX mounts it as
+`/etc/codex/config.toml`. Account settings, trusted project settings and command
+options have priority over it, see the
+[Codex documentation](https://learn.chatgpt.com/docs/config-file/config-basic).
+Claude does not read this file. It gets the same instructions from the image.
+
+### Paths Inside the Container
+
+| Path | Content |
+|---|---|
+| `/workspace` | [Your files](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#workspace-directory-layout) |
+| `/cx-env` | The project's environment store |
+| `/cx-env-shared` | Shared environments, normally read-only |
+| `/cx-cache` | Package cache |
+| `/codex-home` or `/claude-home` | Home directory of the selected account |
+| `/cx-history` | Conversations of this CLI |
+| `/etc/codex` | CX configuration, read-only |
+| `/tmp`, `/home/codex` | Temporary. Deleted at the end |
+
+The rest of the container is read-only.
+
+<a id="check-your-setup"></a>
+
+## 🩺 Check Your Setup
+
+### Check the Installation
+
+`cx --doctor` shows the version, the paths in use and whether Docker, the image and
+the configuration are available. It changes nothing and does not read your logins.
+The exit status is 1 if something required is missing.
+
+<a id="test-both-provider-connections"></a>
+
+### Test Both Providers
+
+`cx test_connection` checks for Codex and for Claude whether the CLI starts, whether
+the account is signed in and whether the provider answers a short request. **The
+requests can count against your usage.**
+
+- For each CLI, CX uses your [default account](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#selection-and-automation)
+  if it belongs to that CLI, else the only account of that CLI.
+- If a CLI has several accounts and none is the default, CX reports this and goes on
+  with the other CLI. Choose one with `cx accounts default` and run the check again.
+  This also changes the account that your scripts use.
+- The request stops after 30 seconds.
+- CX prints a short result, not the CLI's own output. The account is mounted
+  read-only, and your conversations are not available to the check.
+
+The exit status is 0 only if both checks succeed.
+
+<a id="troubleshooting"></a>
+
+<a id="fix-a-problem"></a>
+
+## 🆘 Fix a Problem
+
+[Troubleshooting](https://github.com/BenjaminHerrera/CX/wiki/Troubleshooting) covers installation, Sessions, SSH, Slurm and
+the terminal. These messages and symptoms concern commands and settings:
+
+| Problem | What to do |
+|---|---|
+| `cx: command not found` | Add `PREFIX/bin`, normally `~/.local/bin`, to your `PATH` |
+| `Docker is not running or your user cannot access it` | Run `docker info` as your normal user. Start Docker, or turn on its WSL integration |
+| `Image ... does not exist` | Run `cx --build` |
+| `Image lacks ...`, or a client is missing in the container | The image is older than CX. Run `cx --rebuild` and start a new session |
+| The image still has an old Codex or Claude version | Run `cx --rebuild`. It does not reuse cached layers |
+| Codex device login fails | Check that your account or workspace [allows device login](https://learn.chatgpt.com/docs/auth) |
+| Codex reports that the keyring is not available | Set `cli_auth_credentials_store = "file"` in the account's `config.toml`, if your organization allows it, and sign in again |
+| `Refusing to expose private account, credential or shared environment storage` | Choose only the project directory. Keep a portable bundle outside it |
+| A path contains a comma | Move or rename it. Spaces are allowed |
+| Permission denied in a project or environment | Check that the files belong to your user. Rootless Docker can need other permissions |
+| A shared file cannot be saved, or is "busy" | Change it in place, or share its directory with [`--add-dir`](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#extra-directories) |
+| A program cannot write to `/usr` or run from `/tmp` | Install tools into an [environment](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#choose-persistent-development-environments) |
+| The selected environment is not used | Use `cx-env run -- COMMAND` or restart. Check whether `CX_ENV_NAME` is set |
+| Environments are missing after you moved a project | Run `cx env which`. Use a [named store](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#environment-stores), or export and create the environment again |
+| A private service cannot be reached | Proxy variables are not passed on, and the container has its own network |
+| `/workspace/remote` stopped working | Restart CX. A new shell connection does not repair the mount |
+| The terminal shows stray characters | Exit CX and run `reset`. If it happens again, upgrade CX and restart all sessions |

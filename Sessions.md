@@ -1,99 +1,304 @@
 <!-- Generated from docs/SESSIONS.md; edit the repository source. -->
 
-# Sessions
+<a id="sessions"></a>
 
-[Handbook home](https://github.com/BenjaminHerrera/CX/wiki/Home) · [Account setup](https://github.com/BenjaminHerrera/CX/wiki/Getting-Started#choose-your-first-account) · [History reference](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History)
+# 💬 Sessions
 
-An **account** holds one CLI's credentials and settings. A **session** is a
-conversation. Codex profiles share Codex history; Claude profiles share Claude
-history. A Codex conversation remains a Codex conversation when resumed with
-another account. CX does not convert conversations between CLIs or override
-provider ownership restrictions.
+[Handbook home](https://github.com/BenjaminHerrera/CX/wiki/Home) · [Getting Started](https://github.com/BenjaminHerrera/CX/wiki/Getting-Started) · [Accounts and History](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History)
 
-## Open the Menu
+A session is a conversation with Codex or Claude. The Sessions menu lists all of
+them, from every project. Use it to resume, rename, archive or delete a
+conversation, and to switch between several running ones.
 
-Inside an interactive managed CX session, press **Ctrl-]**, release it, then
-**s**. This works in local and SSH mode. From your host terminal:
+Accounts of the same assistant share their conversations. A Codex conversation
+always stays a Codex conversation, and a Claude conversation stays with Claude.
 
-```bash
-cx sessions select /path/to/project
-cx sessions select /path/to/project --agent claude --account work
-```
+<a id="open-the-menu"></a>
 
-Managed bare `resume` and `--resume` also open Sessions. Explicit session IDs
-retain native CLI resume behavior. The menu requires host Python 3.11+ and an
-interactive terminal; it is not enabled in redirected tasks or legacy
-`CX_CODEX_HOME` mode.
+<a id="open-sessions"></a>
 
-## Find and Manage a Conversation
+## 🚀 Open Sessions
 
-The blue Sessions screen shows the current account, persistent session names,
-project context and IDs. Names do not change to the newest chat message.
-Unnamed sessions have a neutral `Untitled Session [short-id]` label. Equal
-names remain separate conversations; check their CLI and ID.
+| From | Do this |
+|---|---|
+| Your terminal | `cx /path/to/project`, or `cx sessions select /path/to/project` |
+| A running CX session | Press **Ctrl-]**, let go, then **s** |
+
+`cx /path/to/project` opens Sessions after you choose an account. If you have no
+conversations yet, CX starts a new one directly. If all of them are archived,
+the menu shows the archived ones.
+
+Options such as `--model`, `--sandbox` and `--ask-for-approval` still open the
+menu. CX applies them to a new conversation and to one that you resume with the
+same assistant.
+
+### When CX Skips the Menu
+
+CX starts the assistant directly when you say exactly what to run: a prompt,
+`exec`, a session ID, `--last` or Claude's `--continue`. The menu also needs a
+terminal and Python 3.11+ on your computer. It is not available when you set
+`CX_CODEX_HOME`.
+
+<a id="find-and-manage-a-conversation"></a>
+
+## 💬 Find and Manage a Conversation
+
+The menu starts with your active conversations, sorted by name.
 
 | Key | Action |
 |---|---|
-| Up / Down, Page Up / Page Down, mouse wheel | Move the highlighted row |
-| `/` | Search names, projects, CLIs or IDs; chat text is not searched |
-| Tab, then Left / Right | Change CLI, active/archived status or sort control |
-| Ctrl-O | Toggle comfortable/dense rows |
-| F2 | Show/hide internal Codex reviewer/subagent threads |
-| Enter | Choose the highlighted conversation for native resume |
-| `r` | Rename; Ctrl-U clears, Enter saves, Esc cancels |
-| `d` or Delete | Request deletion; `y` confirms, `n` or Esc cancels |
-| `f` | Refresh the list |
-| Esc or `q` | Close the menu |
+| Up / Down, Page Up / Page Down, mouse wheel | Move the selection |
+| **Enter** | Resume the conversation. An archived one is restored first |
+| **n** | Start a new conversation with the current assistant and account |
+| **/** | Search by name, project, assistant or ID. The text of the chat is not searched |
+| **r** | Rename. Enter saves, Esc cancels, Ctrl-U clears the field |
+| **a** / **u** | Archive a stopped conversation / restore an archived one |
+| **d** or Delete | Delete. **y** confirms, **n** or Esc cancels |
+| **Tab**, then Left / Right | Choose a filter, then change its value |
+| **Ctrl-O** | Show more or less detail per row |
+| **F2** | Show or hide the internal reviewer and subagent threads of Codex |
+| **f** | Refresh the list |
+| **Esc** or **q** | Close the menu |
 
-While editing a search, letters go into the search field. Enter resumes the
-highlighted result, Esc leaves search editing, and Ctrl-U clears the query.
-Active/non-archived sessions are shown initially. Change the status control
-to find archived sessions. F2 changes visibility only; it does not delete
-internal threads or filter by their names.
+While you search, letters go into the search field. Enter resumes the selected
+result, Esc ends the search input and Ctrl-U clears it.
 
-The cursor marks the candidate row. A separate `*` marks a **known active
-conversation in this CX instance**. A new native session can be labeled
-native/new until CX has an explicit UUID; CX does not guess from recent messages.
+### Filters
 
-## Switch Without Losing Your Current Draft
+| Filter | Values |
+|---|---|
+| CLI | All, Codex, Claude |
+| Status | Active, Archived, All |
+| Sort | Name, Updated |
+| Workflows | [All, Hide, Only](https://github.com/BenjaminHerrera/CX/wiki/Sessions#filter-workflows) |
 
-1. Open Sessions, highlight a conversation and press Enter.
-2. If an assistant is running, the choice is queued. Exit that assistant
-   cleanly using its native `/exit`, or Ctrl-D at an empty prompt.
-3. CX resumes the chosen CLI/UUID with current workspace and SSH guidance.
+### Marks in the List
 
-Opening the menu does not quit the assistant or submit text into its prompt.
-Closing it restores the previous screen and draft. Reopen the menu and press
-`q` to cancel a queued handoff. A failed assistant exit cancels the handoff too.
-When switching CLIs, choose an existing compatible account in the menu.
+Codex rows are light blue and Claude rows are orange. The bottom of the screen
+shows the full ID of the selected conversation.
 
-In SSH mode, return to assistant focus with **Ctrl-] c** before switching.
-Authentication, manual SSH focus and unfinished remote commands block handoff.
-An idle ready allocation and the existing SSH connection can stay in place.
-CX checks remote ownership again when the assistant exits and does not replay
-uncertain work. If resume fails, its error stays on the saved screen; reopen
-Sessions to choose another row, or use Ctrl-] q to exit CX.
+| Mark | Meaning |
+|---|---|
+| `*` | The conversation you are in |
+| `[running]` | An assistant that keeps running in the background |
+| `[internal]` | An internal Codex thread, shown with F2 |
+| `[notice]` | A workflow update that you have not opened |
+| `Untitled Session [1a2b3c4d]` | A conversation without a name |
 
-## Rename or Delete
+Two conversations can have the same name. Compare the assistant and the ID.
 
-CX names persist across restarts, later messages and imports, and are shared
-by accounts of the same CLI. Renaming does not change a transcript's ID,
-ownership or contents. [Naming details](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#session-names-and-menu-safety)
-describe the native metadata and CX name records.
+<a id="switch-without-losing-your-current-draft"></a>
 
-Deletion is permanent for every account sharing that CLI's history. Read the
-name, CLI and full UUID in the confirmation. A running active conversation
-cannot be deleted. Claude deletion waits for all managed Claude writers to
-stop; Codex retains native writer and history-reference checks.
+<a id="switch-without-losing-your-draft"></a>
 
-For removal by a known full UUID, close relevant sessions and run on the host:
+## 🔄 Switch Without Losing Your Draft
+
+1. Open Sessions, select a conversation and press Enter.
+2. CX keeps the current assistant running in the background and opens the other
+   conversation.
+3. To return, select the row marked `[running]`. Its screen and your unsent
+   draft are still there.
+
+A background assistant can finish its work, but only the assistant on the
+screen receives your keys. Switching never sends your draft and never interrupts
+an assistant.
+
+CX resumes with your current account. If the conversation belongs to the other
+assistant, choose one of its accounts. The provider can refuse to resume a
+conversation that another account started.
+
+A new conversation can appear as `Running Codex session` until CX knows its ID.
+Use this row to return to it. Do not open the same conversation from a second
+row. You cannot rename, archive or delete it while it is listed this way.
+
+### Switch in SSH Mode
+
+Press **Ctrl-] c** first, so that the assistant is on the screen. CX refuses to
+switch during the SSH login, while you use the SSH terminal and while a remote
+command runs. Wait for the command, then try again. An idle Slurm allocation and
+the SSH connection stay open when you switch. All conversations in this CX
+window share one server shell.
+
+### Exit an Assistant or CX
+
+- **To end one assistant,** exit it with its own command. Sessions opens again.
+  If you started CX with a prompt or an ID and nothing else runs, CX exits.
+- **To exit CX,** press **Ctrl-] q**, or close Sessions when no assistant is
+  running. In SSH mode, closing Sessions returns you to the SSH terminal.
+
+Exiting CX stops all its assistants, including those in the background. It also
+pauses the workflows that you started from a conversation in this window. See
+[Control a Workflow](https://github.com/BenjaminHerrera/CX/wiki/Sessions#control-a-workflow) to resume them.
+
+<a id="archive-and-retrieve"></a>
+
+<a id="archive-and-restore"></a>
+
+## 💾 Archive and Restore
+
+Press **a** to archive a stopped conversation. Nothing is deleted. To find it
+again, change the Status filter to **Archived** or **All**. Press **u** to
+restore it, or Enter to restore and resume it.
+
+- Exit a running assistant before you archive its conversation.
+- If restoring fails, CX shows the error and does not resume.
+- Codex uses its own archive, so the change also applies there. For Claude, only
+  CX knows about the archive. Claude's own history still lists the conversation.
+
+<a id="rename-or-delete"></a>
+
+## 🧹 Rename or Delete
+
+**Names** can have up to 200 characters. They stay the same after restarts, new
+messages and imports, and all accounts of that assistant see them. See
+[Session Names and Menu Safety](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#session-names-and-menu-safety).
+
+**Deleting is permanent and affects every account of that assistant.** Check the
+name, the assistant and the ID before you confirm. You cannot delete a running
+conversation.
+
+If another Claude assistant is running, the row disappears at once, but CX
+deletes the files after all Claude assistants have exited. Claude's own history
+can list the conversation until then. Do not resume it there.
+
+You can also delete by ID. Close the conversation, then run this in your
+terminal:
 
 ```bash
 cx sessions remove SESSION_ID
-cx sessions remove SESSION_ID --agent claude
+cx sessions remove SESSION_ID --agent claude     # if both assistants use this ID
 ```
 
-Use `--agent` if the same UUID exists under both CLIs. Profile removal is a
-different operation: `cx accounts remove NAME` removes that profile while
-preserving shared conversations. See [account removal](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#remove-an-account)
-and [session removal](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#remove-a-session) for failure and recovery rules.
+`cx accounts remove NAME` removes an account and keeps its conversations. See
+[Remove an Account](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#remove-an-account).
+
+<a id="workflow-groups"></a>
+
+<a id="follow-workflows"></a>
+
+## 🤖 Follow Workflows
+
+An [issue workflow](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows) uses several conversations: a coordinator,
+implementers and reviewers. Sessions groups them in a tree, so that they do not
+fill your list. It shows the workflows of all your projects.
+
+```text
+› − Plan the next release                  │               review · running · 0:12:31
+      [CX-WORKFLOW] issue-42               │   coordinator · review · running · 0:12:31
+        [CX-WORKFLOW] implementer 3f2a91c0 │ implementer · review · completed · 0:12:31
+```
+
+The top row is the conversation that started the workflow. If CX does not know
+it, or if it is not in the same Status view, the top row is the task itself.
+Below it are the coordinator and then the workers.
+
+| Key on the top row | Action |
+|---|---|
+| **Space** | Open or close the tree |
+| **+** / **-** | Open / close the tree |
+
+Trees start closed. A search opens the trees that match.
+
+### Filter Workflows
+
+Press **Tab** until **Workflows** is selected, then Left or Right:
+
+| Value | Shows |
+|---|---|
+| **All** | Conversations and workflows. This is the default |
+| **Hide** | Your own conversations only, including those that started a workflow |
+| **Only** | Workflows and their sessions only |
+
+The other filters and the search still apply. CX puts `[CX-WORKFLOW]` in front of
+workflow names on the screen, so you can also search for that text. The label is
+not part of the saved name.
+
+### Read the Rows
+
+Each row shows the role, the phase, the last reported status and the time since
+you authorized the workflow. The clock stops when the workflow is paused, needs
+recovery or has ended. A dash means that no time was recorded. An unfinished
+workflow without a task name is shown as `stale` and does not count as running.
+
+The status is the last one that the workflow reported. It does not prove that
+the workflow is still running.
+
+### Open Details and Output
+
+| Enter on | Opens |
+|---|---|
+| The conversation that started the workflow | The conversation, as usual |
+| The task or the coordinator | Details: status, summary, participants and recovery hints |
+| An implementer or reviewer | Its latest output, read-only. It refreshes about every two seconds |
+
+Output is shortened, and known secret patterns are removed. Treat it as private
+anyway. Some workers have no separate output. Press **q** or Esc to go back.
+
+`[notice]` marks an update that needs your attention, such as a question.
+Opening the details marks it as read. It does not answer the question.
+
+You cannot archive, restore or delete the conversations of an unfinished
+workflow, neither in the menu nor with `cx sessions remove`. After a successful
+issue workflow, CX archives them. Set Status to **Archived** or **All** to find
+the tree.
+
+### Control a Workflow
+
+In the details view, **p** pauses the workflow and **c** cancels it.
+
+> **Both keys act at once, without a second question.** You cannot resume a
+> cancelled workflow. Its worktree, uncommitted changes and draft pull request
+> stay.
+
+Closing the view does not stop a workflow. It runs in its own container and
+continues as long as your computer and Docker run. To resume it, or to control
+it without the menu, use your terminal:
+
+```bash
+cx workflows list /path/to/project
+cx workflows status WORKFLOW_ID /path/to/project
+cx workflows pause WORKFLOW_ID /path/to/project
+cx workflows resume WORKFLOW_ID /path/to/project
+cx workflows cancel WORKFLOW_ID /path/to/project
+```
+
+The commands need the full ID. The details view shows it, and so does
+`cx workflows list --json`.
+
+If the status is `needs-recovery`, do not start the work again. Follow
+[Issue Workflows](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows) to check what happened and recover.
+
+### Change the Brief of a Paused Workflow
+
+The brief is the task description that the workflow follows. You can change its
+objective, scope, exclusions, constraints, acceptance criteria and decisions.
+The workflow has to be paused, and you have to be in the same project and
+account.
+
+1. Open the details and press **t**. Enter the full path of a new file on your
+   computer, without `~`. CX writes the current brief there and never overwrites
+   a file.
+2. Edit the file outside Sessions. Do not put logins or tokens in it.
+3. Press **r** and enter the same path. This only shows the changes.
+4. Read every page with **n** and **p**. The terminal needs at least 40 columns
+   and 14 rows.
+5. Press **a**, then **y** to authorize the change. Esc discards it.
+
+The path is on your computer in SSH mode too. The workflow stays paused, and
+earlier approvals and check results no longer count. Resume it from your
+terminal.
+
+If CX reports an unknown outcome, check the status before you try again. For
+other changes, use `cx workflows revise`. See [Issue Workflows](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows).
+
+<a id="shortcut-help"></a>
+
+## 🆘 Shortcut Help
+
+Press **Ctrl-]**, let go, then **?**. This works everywhere in CX, also during an
+SSH login or while a command runs. In Sessions, the help also lists the keys of
+the menu. Scroll with the arrow keys, Page keys or the wheel.
+
+Esc closes the help and brings back your screen, draft, filters and search.
+Opening the help never sends input and never interrupts a command. A plain `?`
+is ordinary text.

@@ -1,1 +1,1 @@
-Generated from the [repository handbook](https://github.com/BenjaminHerrera/CX/tree/b85a0515dd7f4c8bec80c9af6ca2ea75855894c2/docs). Submit documentation changes through a repository pull request. [Report a problem](https://github.com/BenjaminHerrera/CX/issues/new/choose).
+Generated from the [repository handbook](https://github.com/BenjaminHerrera/CX/tree/main/docs). Submit documentation changes through a repository pull request. [Report a problem](https://github.com/BenjaminHerrera/CX/issues/new/choose).

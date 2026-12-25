@@ -1,28 +1,42 @@
 <!-- Generated from docs/GETTING-STARTED.md; edit the repository source. -->
 
-# Getting Started
+<a id="getting-started"></a>
+
+# 🚀 Getting Started
 
 [Handbook home](https://github.com/BenjaminHerrera/CX/wiki/Home) · [Installation options](https://github.com/BenjaminHerrera/CX/wiki/Installation) · [Troubleshooting](https://github.com/BenjaminHerrera/CX/wiki/Troubleshooting)
 
-CX runs Codex or Claude Code in Docker against a project on your computer.
-Your project stays in place, edits persist, and each named account keeps its
-own credentials and settings. SSH is optional.
+CX runs Codex or Claude Code in a Docker container on your computer. You open
+one of your projects, and the assistant works on it. Follow the steps from top
+to bottom. Run every command in a normal terminal on your computer.
 
-## Before You Start
+<a id="before-you-start"></a>
 
-Use Linux or WSL2, a normal non-root user, and a local Docker daemon that can
-access your project. Run these commands in your **host terminal**, outside CX:
+<a id="check-your-computer"></a>
+
+## 🩺 Check Your Computer
+
+You need:
+
+- Linux, or Windows with WSL2
+- Docker, running on the same computer
+- Bash 4+, Python 3.11+ and Git
+- A Codex or Claude account. CX does not include one.
+
+These commands have to work as your normal user, without `sudo`:
 
 ```bash
 docker info
 python3 --version
 ```
 
-Interactive sessions need Python 3.11 or newer, Bash 4+, and GNU command-line
-tools. No Python packages or tmux are needed. You also need access to the
-provider you choose. CX does not supply an account or subscription.
+If one of them fails, see [Prepare Your Computer](https://github.com/BenjaminHerrera/CX/wiki/Installation#1-prepare-docker).
 
-## Install from the Repository
+<a id="install-from-the-repository"></a>
+
+<a id="install-cx"></a>
+
+## 📦 Install CX
 
 ```bash
 git clone https://github.com/BenjaminHerrera/CX.git
@@ -32,73 +46,96 @@ export PATH="$HOME/.local/bin:$PATH"
 cx --doctor
 ```
 
-The installer builds a Docker image containing both CLIs and installs CX under
-`~/.local`. Add that PATH export to your Bash startup file for future terminals.
-Keep the CX checkout or portable bundle outside the project you share.
-For a custom prefix or portable bundle, follow [Installation](https://github.com/BenjaminHerrera/CX/wiki/Installation).
+The first installation builds a Docker image and can take several minutes. Add
+the `export` line to `~/.bashrc` as well, so that new terminals find `cx`.
 
-## Choose Your First Account
+`cx --doctor` lists what CX found. If a line says `MISSING`, fix that first.
 
-An account is a CX profile name, such as `personal` or `work`. Create one profile
-for the CLI you want to use; you can add the other CLI later.
+<a id="choose-your-first-account"></a>
 
-| CLI | Create a subscription profile | Sign in |
+<a id="add-an-account-and-sign-in"></a>
+
+## 👤 Add an Account and Sign In
+
+An account in CX is a login with a name you choose, such as `personal` or
+`work`. Create one for the assistant you want to use:
+
+| Assistant | 1. Create the account | 2. Sign in |
 |---|---|---|
 | Codex | `cx accounts add --agent codex --account personal --auth subscription` | `cx --agent codex --account personal --login` |
-| Claude | `cx accounts add --agent claude --account work --auth subscription` | `cx --agent claude --account work --login` |
+| Claude | `cx accounts add --agent claude --account personal --auth subscription` | `cx --agent claude --account personal --login` |
 
-Complete the selected provider's displayed sign-in steps yourself. Adding a
-profile does not import a native CLI login. Check your selection with:
+Complete the sign-in steps on the screen yourself. CX does not reuse a login
+from Codex or Claude outside CX. Then check the result:
 
 ```bash
 cx accounts list
-cx --agent codex --account personal --auth-status
+cx --agent codex --account personal --auth-status     # or --agent claude
 ```
 
-Use `--agent claude --account work` in the status command for the Claude example.
-[Accounts and history](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History) covers API keys and additional profiles.
+You can add more accounts later. For API keys, see
+[Authentication](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#authentication).
 
-## Open a Project
+<a id="open-a-project"></a>
 
-Replace this example with an existing project directory on your host:
+## 📁 Open a Project
 
 ```bash
-cx "$HOME/projects/app"
+cx ~/projects/app
 ```
 
-Choose a CLI/account in the picker. To choose it directly:
+Use the path of one of your projects. CX refuses your home directory, because it
+contains your logins.
+
+1. Type the number of your account and press Enter.
+2. CX starts a new conversation. If you already have conversations, it opens
+   the Sessions menu instead. Press `n` there to start a new one.
+3. Ask for something, for example:
+
+   > Look at main/ and explain how to run this project's tests.
+
+Inside CX, your project is at `/workspace/main`. It is your real project, not a
+copy. The assistant can change every file in it and usually does not ask before
+it runs a command. Commit your work first.
+
+To skip the account question, name the account:
 
 ```bash
-cx --agent codex --account personal "$HOME/projects/app"
-# Or, after creating and signing into the Claude profile:
-cx --agent claude --account work "$HOME/projects/app"
+cx --agent codex --account personal ~/projects/app
 ```
 
-The session starts in `/workspace`. Your project appears at `/workspace/main`;
-that is a mount of the original project, not a second checkout. A useful first
-prompt is: **“Inspect main/ and explain how to run this project's tests.”**
-The other workspace folders are described in [Workspaces and Environments](https://github.com/BenjaminHerrera/CX/wiki/Workspaces-and-Environments).
+<a id="return-to-a-conversation"></a>
 
-## Return to a Conversation
+<a id="leave-and-come-back"></a>
 
-Press **Ctrl-]**, release it, then **s** to open Sessions. Or start at the menu:
+## 💬 Leave and Come Back
 
-```bash
-cx sessions select "$HOME/projects/app"
-```
+CX shortcuts start with **Ctrl-]**. Press it, let go, then press the next key:
 
-Choose a row with the arrow keys. `r` renames it; Enter selects it for resume.
-If an assistant is already running, CX queues the selection: return to that
-assistant and exit it cleanly with its native `/exit` or Ctrl-D at an empty
-prompt. CX then resumes the selected conversation. [Sessions](https://github.com/BenjaminHerrera/CX/wiki/Sessions)
-explains this handoff, deletion and the complete key map.
+| Key | Effect |
+|---|---|
+| **s** | Open Sessions, the list of your conversations |
+| **?** | Show every shortcut. Esc closes the help |
+| **q** | Exit CX and stop its assistants. Conversations stay saved, an unsent draft does not |
 
-## Choose Your Next Task
+To continue later, open the project again with `cx ~/projects/app`, select a
+conversation with the arrow keys and press Enter. [Sessions](https://github.com/BenjaminHerrera/CX/wiki/Sessions)
+explains how to search, rename, archive and switch.
+
+<a id="choose-your-next-task"></a>
+
+<a id="choose-your-next-step"></a>
+
+## 📚 Choose Your Next Step
 
 | You want to… | Guide |
 |---|---|
-| Copy conversations from normal Codex or Claude | [Import Native Sessions](https://github.com/BenjaminHerrera/CX/wiki/Import-Native-Sessions) |
-| Share extra files or install persistent tools | [Workspaces and Environments](https://github.com/BenjaminHerrera/CX/wiki/Workspaces-and-Environments) |
-| Work through an existing SSH alias | [SSH and Remote Files](https://github.com/BenjaminHerrera/CX/wiki/SSH-and-Remote-Files) |
-| Use a server's `cpu` and `gpu` allocation functions | [Slurm Setup](https://github.com/BenjaminHerrera/CX/wiki/Slurm-Setup) |
-| Update an existing CX installation | [Upgrade and Back Up](https://github.com/BenjaminHerrera/CX/wiki/Upgrade-and-Back-Up) |
+| Bring in conversations from your normal Codex or Claude | [Import Native Sessions](https://github.com/BenjaminHerrera/CX/wiki/Import-Native-Sessions) |
+| Share more files or keep tools installed | [Workspaces and Environments](https://github.com/BenjaminHerrera/CX/wiki/Workspaces-and-Environments) |
+| Hand a GitHub issue to CX | [Issue Workflows](https://github.com/BenjaminHerrera/CX/wiki/Issue-Workflows) |
+| Use `gh` inside CX | [GitHub CLI Access](https://github.com/BenjaminHerrera/CX/wiki/Accounts-and-History#github-cli-access) |
+| Work on a server | [SSH and Remote Files](https://github.com/BenjaminHerrera/CX/wiki/SSH-and-Remote-Files) |
+| Use Slurm CPU or GPU sessions | [Slurm Setup](https://github.com/BenjaminHerrera/CX/wiki/Slurm-Setup) |
+| Test whether both assistants can connect | [Connection check](https://github.com/BenjaminHerrera/CX/wiki/Command-Reference#test-both-provider-connections) |
+| Upgrade or back up CX | [Upgrade and Back Up](https://github.com/BenjaminHerrera/CX/wiki/Upgrade-and-Back-Up) |
+| Fix a problem | [Troubleshooting](https://github.com/BenjaminHerrera/CX/wiki/Troubleshooting) |
